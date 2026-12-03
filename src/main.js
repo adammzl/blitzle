@@ -1,7 +1,7 @@
 window.__mainStarted = true;
 import * as THREE from 'three';
 import { generateLevel, THEMES, mulberry32 } from './level.js';
-import { buildWorld, applyRenderer, THEME_DEFS } from './world.js';
+import { buildWorld, applyRenderer, resolveLook, THEME_DEFS } from './world.js';
 import { makeEnemy, updateEnemy, updateDying, ENEMY_TYPES } from './enemies.js';
 import { resumeAudio, playShot, playEnemy, playHit, playRicochet, playHurt, playStep, playUi, playKill, playGun, playCine } from './audio.js';
 import { startMusic, stopMusic, setIntensity, toggleMute, isMuted } from './music.js';
@@ -72,8 +72,8 @@ function loadLevel() {
   GUN = { ...base, key: wkey, ammo: Math.max(4, Math.round(base.ammo * (TWIST.ammoMul || 1))) };
   TIME_LIMIT = TWIST.timeLimit || 75; BODY_DMG = TWIST.bodyDmg ?? 1;
   level = generateLevel(seed, themeOverride, TWIST.level || {});
-  applyRenderer(renderer, scene, camera, level.theme);
-  world = buildWorld(level, scene);
+  applyRenderer(renderer, scene, camera, resolveLook(level.theme, DEV ? (params.get('variant') || 'base') : 'base'));
+  world = buildWorld(level, scene, resolveLook(level.theme, DEV ? (params.get('variant') || 'base') : 'base'));
   world.setExitOpen(true);
   if (TWIST.fogMul) scene.fog.density *= TWIST.fogMul;
   fogBase = scene.fog.density;

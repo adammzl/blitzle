@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { mulberry32 } from './level.js';
+import { VARIANTS, mergeLook } from './universe-data.js';
 
 const hexc = (n) => new THREE.Color(n);
 
@@ -34,8 +35,14 @@ export const THEME_DEFS = {
   },
 };
 
-export function buildWorld(level, scene) {
-  const T = THEME_DEFS[level.theme];
+// look + variant id -> merged art-direction params (unknown look -> bunker, unknown variant -> base)
+export function resolveLook(look, variant = 'base') {
+  const l = THEME_DEFS[look] ? look : 'bunker';
+  return mergeLook(THEME_DEFS[l], (VARIANTS[l][variant] || VARIANTS[l].base).overrides);
+}
+
+export function buildWorld(level, scene, params) {
+  const T = params || resolveLook(level.theme);
   const g = new THREE.Group();
   const solids = [], flames = [], lights = [], flicker = [];
   const rng = mulberry32(level.seed ^ 0x51ed);
@@ -47,17 +54,17 @@ export function buildWorld(level, scene) {
   // ---------- textures per theme ----------
   const S = {};
   if (level.theme === 'bunker') {
-    S.wall = TX.bricks(256, 0x958c8c, 0x1c1618, 11);
-    S.floor = TX.tiles(256, 0x7a7a6f, 0x151012, 12);
+    S.wall = TX.bricks(256, T.wallColor ?? 0x958c8c, 0x1c1618, 11);
+    S.floor = TX.tiles(256, T.floorColor ?? 0x7a7a6f, 0x151012, 12);
   } else if (level.theme === 'ruins') {
-    S.wall = TX.bricks(256, 0x8a8478, 0x241e18, 21, 7);
-    S.floor = TX.tiles(256, 0x6e665a, 0x18130f, 22, 3);
+    S.wall = TX.bricks(256, T.wallColor ?? 0x8a8478, 0x241e18, 21, 7);
+    S.floor = TX.tiles(256, T.floorColor ?? 0x6e665a, 0x18130f, 22, 3);
   } else if (level.theme === 'city') {
-    S.wall = TX.facade(256, 0x4a5058, 31);
-    S.floor = TX.ground(256, 0x2a2c30, 32, { cracks: true, lines: true });
+    S.wall = TX.facade(256, T.wallColor ?? 0x4a5058, 31);
+    S.floor = TX.ground(256, T.floorColor ?? 0x2a2c30, 32, { cracks: true, lines: true });
   } else {
-    S.wall = TX.foliage(256, 0x2f6a3a, 41);
-    S.floor = TX.ground(256, 0x2c3a22, 42, { blades: 0x4a8a3a });
+    S.wall = TX.foliage(256, T.wallColor ?? 0x2f6a3a, 41);
+    S.floor = TX.ground(256, T.floorColor ?? 0x2c3a22, 42, { blades: 0x4a8a3a });
   }
   S.stone = TX.bricks(256, level.theme === 'forest' ? 0x6c7068 : 0x958c8c, 0x1c1618, 13);
   S.planks = TX.planks(128, 0x7a5a36, 14);
@@ -175,8 +182,9 @@ export function buildWorld(level, scene) {
   const trashCols = [0x7a2a2a, 0x2a4a7a, 0xb0a070, 0x555a50];
   for (const d of level.decor) {
     if (d.kind === 'beam') { if (T.ceiling) box(d.x, d.y, d.z, d.w, 0.3, d.d, new THREE.MeshStandardMaterial({ map: S.planks, roughness: 0.9, color: 0x6a5a4a })); continue; }
-    // scatter
+    // scatter (propDensity < 1 thins it deterministically from the decor's own pick value)
     const p = d.pick;
+    if (T.propDensity < 1 && ((d.pick * 977) % 1) > T.propDensity) continue;
     if (p < 0.25) { // dark stain on the floor
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + d.s * 4, 1.2 + d.s * 4), stainMat);
       m.rotation.x = -Math.PI / 2; m.rotation.z = d.rot; m.position.set(d.x, 0.012, d.z); g.add(m);
@@ -300,8 +308,8 @@ export function buildWorld(level, scene) {
   return api;
 }
 
-export function applyRenderer(renderer, scene, camera, themeName) {
-  const T = THEME_DEFS[themeName];
+export function applyRenderer(renderer, scene, camera, params) {
+  const T = typeof params === 'string' ? resolveLook(params) : params;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = T.exposure;
