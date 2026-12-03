@@ -163,3 +163,75 @@ export function buildScorpion(extras = []) {
   }
   return { root, body, head, torso, headG, legs, arm, armL, flash, muzzle, animate };
 }
+
+export const JELLYFISH_EXTRAS = ['halo', 'spines', 'barnacles', 'antenna'];
+
+// The jellyfish drifter (rusher of the orbital look): a translucent bell hovering ~1.4 m up, a glowing core under the bell (the weak point),
+// four tentacle clusters and two long lash tentacles (arm = right, armL = left). Front is +Z. `raise` swells and lifts the bell (pulse before a lunge),
+// `swing` flares the lashes forward. The bell is hit-scannable body, the core is head and hangs below the bell rim so it can be shot.
+export function buildJellyfish(extras = []) {
+  const root = new THREE.Group(), body = [], head = [];
+  const bellM = new THREE.MeshStandardMaterial({ color: 0x8fe8ff, emissive: 0x2a9ad0, emissiveIntensity: 0.7, roughness: 0.3, transparent: true, opacity: 0.62, flatShading: true });
+  const ribM = std(0xd8f6ff), tentM = new THREE.MeshStandardMaterial({ color: 0xff7ad8, emissive: 0xff3ab8, emissiveIntensity: 0.6, roughness: 0.5, flatShading: true });
+  const coreM = glow(0xfff2a0, 1.5), tipM = glow(0xff5ae0, 1.4), dark = std(0x30405a);
+  const put = (geo, mat, x, y, z, parent, list, rot = null, scale = null) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); if (scale) m.scale.set(...scale); parent.add(m);
+    if (list) list.push(m); return m;
+  };
+
+  const torso = new THREE.Group(); torso.position.set(0, 1.55, 0); root.add(torso);          // the bell pivot; bobs and pulses
+  put(new THREE.SphereGeometry(0.6, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), bellM, 0, 0, 0, torso, body, null, [1.0, 0.8, 1.05]); // dome
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; put(new THREE.CylinderGeometry(0.015, 0.02, 0.62, 4), ribM, Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3, torso, body, [Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]); }
+  put(new THREE.TorusGeometry(0.58, 0.04, 6, 18), tentM, 0, -0.18, 0, torso, body, [Math.PI / 2, 0, 0], [1.0, 1.05, 1]);   // rim
+
+  // the core (weak point) hangs under the rim, slightly forward so shots at the front reach it
+  const headG = new THREE.Group(); headG.position.set(0, -0.3, 0.12); torso.add(headG);
+  put(new THREE.SphereGeometry(0.28, 12, 10), coreM, 0, 0, 0, headG, head);
+  put(new THREE.SphereGeometry(0.1, 8, 6), glow(0xffffff, 1.6), 0, 0.02, 0.2, headG, head);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.3); headG.add(muzzle);
+  const flash = new THREE.Object3D(); flash.visible = false; muzzle.add(flash);
+
+  // tentacle clusters: pivot on the rim, three jointed strands each
+  const legs = [];
+  for (let c = 0; c < 4; c++) {
+    const a = c * Math.PI / 2 + Math.PI / 4, g = new THREE.Group(); g.position.set(Math.cos(a) * 0.5, -0.18, Math.sin(a) * 0.5); torso.add(g);
+    for (let s = 0; s < 3; s++) {
+      const sa = (s - 1) * 0.5, sg = new THREE.Group(); sg.position.set(Math.cos(sa) * 0.07, 0, Math.sin(sa) * 0.07); g.add(sg);
+      put(new THREE.CylinderGeometry(0.03, 0.015, 0.5, 5), tentM, 0, -0.25, 0, sg, body);
+      put(new THREE.CylinderGeometry(0.015, 0.008, 0.45, 5), tentM, 0, -0.7, 0, sg, body);
+      put(new THREE.SphereGeometry(0.03, 6, 5), tipM, 0, -0.95, 0, sg, body);
+    }
+    legs.push(g);
+  }
+  // two long lash tentacles at the front of the rim
+  const mkLash = (x) => {
+    const g = new THREE.Group(); g.position.set(x, -0.18, 0.4); torso.add(g);
+    put(new THREE.CylinderGeometry(0.045, 0.025, 0.7, 5), tentM, 0, -0.35, 0.05, g, body, [0.18, 0, 0]);
+    put(new THREE.CylinderGeometry(0.025, 0.012, 0.6, 5), tentM, 0, -0.9, 0.12, g, body, [0.18, 0, 0]);
+    put(new THREE.SphereGeometry(0.06, 8, 6), tipM, 0, -1.2, 0.17, g, body);
+    return g;
+  };
+  const armL = mkLash(-0.25), arm = mkLash(0.25);
+
+  const ex = new Set(extras || []);
+  if (ex.has('halo')) put(new THREE.TorusGeometry(0.34, 0.025, 6, 20), glow(0xfff060, 1.1), 0, 0.5, 0, torso, body, [Math.PI / 2, 0, 0]);
+  if (ex.has('spines')) for (let i = 0; i < 5; i++) { const a = i * 1.26; put(new THREE.ConeGeometry(0.04, 0.22, 5), ribM, Math.cos(a) * 0.38, 0.38, Math.sin(a) * 0.38, torso, body, [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); }
+  if (ex.has('barnacles')) for (let i = 0; i < 5; i++) { const a = i * 1.9 + 0.4; put(new THREE.SphereGeometry(0.06 + (i % 2) * 0.02, 6, 5), dark, Math.cos(a) * 0.48, 0.2 + (i % 3) * 0.08, Math.sin(a) * 0.48, torso, body); }
+  if (ex.has('antenna')) { put(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 5), dark, 0.18, 0.62, 0, torso, body); put(new THREE.SphereGeometry(0.035, 6, 6), glow(0xff3020, 1.3), 0.18, 0.83, 0, torso, body); }
+
+  function animate(e, dt, ms) {
+    const f = (v) => (Number.isFinite(v) ? v : 0);
+    const raise = Math.min(1, Math.max(0, f(e.raise))), swing = Math.min(1, Math.max(0, f(e.swing)));
+    const t = ms * 0.003 + f(e.phase);
+    torso.position.y = 1.55 + Math.sin(t) * 0.07 + raise * 0.25 + (e.moving ? Math.sin(f(e.walkPhase) * 1.4) * 0.05 : 0);
+    const pulse = 1 + Math.sin(t * 1.7) * 0.05 + raise * 0.12;
+    torso.scale.set(pulse, 1 + raise * 0.1 - Math.sin(t * 1.7) * 0.03, pulse);
+    torso.rotation.x = f((e.moving ? 0.18 : 0) - raise * 0.25 + swing * 0.2 - f(e.kick) * 0.05);
+    for (let i = 0; i < 4; i++) { legs[i].rotation.x = f(Math.sin(t * 1.3 + i * 1.6) * 0.18 + (e.moving ? -0.25 : 0)); legs[i].rotation.z = f(Math.cos(t * 1.1 + i * 1.6) * 0.15); }
+    arm.rotation.x = f(-0.15 - raise * 0.5 - swing * 0.9 + Math.sin(t * 1.2) * 0.08); armL.rotation.x = f(-0.15 - raise * 0.5 - swing * 0.9 + Math.sin(t * 1.2 + 1) * 0.08);
+    arm.rotation.z = f(-0.15 - swing * 0.3); armL.rotation.z = f(0.15 + swing * 0.3);
+    headG.rotation.y = f(e.aware ? 0 : Math.sin(ms * 0.0012 + (e.phase || 0)) * 0.3);
+    flash.visible = false;
+  }
+  return { root, body, head, torso, headG, legs, arm, armL, flash, muzzle, animate };
+}

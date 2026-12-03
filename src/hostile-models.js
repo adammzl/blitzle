@@ -60,6 +60,7 @@ export function checkModel(m, role) { // eslint-disable-line no-unused-vars
 export const CREATURES = {
   bear: { role: 'rusher', sizeClass: 'large', maxHeight: 2.6, maxWidth: 1.6, maxLength: 2.4, headMin: 0.5 },
   scorpion: { role: 'rusher', sizeClass: 'large', maxHeight: 2.6, maxWidth: 1.6, maxLength: 2.4, headMin: 0.5 },
+  jellyfish: { role: 'rusher', sizeClass: 'large', maxHeight: 2.6, maxWidth: 1.6, maxLength: 2.4, headMin: 0.5 },
 };
 
 // human kit or creature for a look+role+model id; unknown input falls back to the human default kit (never throws)

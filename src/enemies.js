@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildHuman, outlineMat } from './characters.js';
 import { getModel } from './hostile-models.js';
-import { buildBear, buildScorpion } from './creatures.js';
+import { buildBear, buildScorpion, buildJellyfish } from './creatures.js';
 
-const CREATURE_BUILDERS = { bear: buildBear, scorpion: buildScorpion };
+const CREATURE_BUILDERS = { bear: buildBear, scorpion: buildScorpion, jellyfish: buildJellyfish };
 import { ENEMY_TYPES } from './enemy-types.js';
 
 export { ENEMY_TYPES };
@@ -62,7 +62,7 @@ export function makeEnemy(type, model) {
   ring.name = 'ring';
 
   const bar = hpBar(2.3, 2.85); root.add(bar.ui, bar.alert);
-  const uiLift = big ? 0.55 : 0; bar.ui.position.y += uiLift; bar.alert.position.y += uiLift;
+  const uiLift = big ? (M.id === 'jellyfish' ? 0.9 : 0.55) : 0; bar.ui.position.y += uiLift; bar.alert.position.y += uiLift;
   const bright = L.ring.map((v) => Math.min(255, v + 40));
   const nameTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(type, bright), transparent: true, depthWrite: false, fog: false }));
   nameTag.position.y = 2.05; nameTag.renderOrder = 9; root.add(nameTag);
