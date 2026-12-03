@@ -2,7 +2,7 @@ window.__mainStarted = true;
 import * as THREE from 'three';
 import { generateLevel, THEMES, mulberry32 } from './level.js';
 import { buildWorld, applyRenderer, resolveLook, THEME_DEFS } from './world.js';
-import { makeEnemy, updateEnemy, updateDying, ENEMY_TYPES } from './enemies.js';
+import { makeEnemy, updateEnemy, updateDying, styleForBrightWorld, ENEMY_TYPES } from './enemies.js';
 import { resumeAudio, playShot, playEnemy, playHit, playRicochet, playHurt, playStep, playUi, playKill, playGun, playCine } from './audio.js';
 import { startMusic, stopMusic, setIntensity, toggleMute, isMuted } from './music.js';
 import { makePost } from './post.js';
@@ -112,6 +112,7 @@ function spawnEnemies() {
       strafeDir: 1, strafeT: 0, raise: 0, swing: 0, moving: false,
     };
     Object.assign(e, makeEnemy(d.type, { look: UNI.look, ...UNI.hostiles[d.type] }));
+    if (world.theme.outline) styleForBrightWorld(e, world.theme.outline);
     e.hitAll = e.bodyMeshes.concat(e.headMeshes);
     e.mesh.position.set(d.x, 0, d.z); e.mesh.rotation.y = d.face;
     if (e.T.laser) {

@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...o });
 const glow = (color, k = 0.6) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.4 });
 const basic = (color) => new THREE.MeshBasicMaterial({ color });
-const outlineMat = new THREE.MeshBasicMaterial({ color: 0xf2eee0, side: THREE.BackSide, fog: false });
+export const outlineMat = new THREE.MeshBasicMaterial({ color: 0xf2eee0, side: THREE.BackSide, fog: false });
 const rbox = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
 
 // archetype palettes + gear flags

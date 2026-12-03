@@ -27,6 +27,12 @@ export const THEME_DEFS = {
     lamp: 'street', lampColor: 0xc4dcff, lampPower: 34, dust: { color: 0x9fb0d0, size: 0.04, opacity: 0.35 },
     exitColor: 0x2a3038, exitOpen: 0x2cff90, sky: ['#05070f', '#101c34', '#2a3a5c'],
   },
+  frozen: {
+    label: 'WHITE STATION', wallH: 5.2, ceiling: null, bg: 0xcfe0ee, fog: [0xcfe0ee, 0.020], exposure: 1.1,
+    ambient: [0xe4eefa, 1.9], hemi: [0xeaf4ff, 0x90a0b4, 0.9], moon: [0xfff4e0, 1.3, [-8, 14, 6]],
+    lamp: 'street', lampColor: 0xdcefff, lampPower: 20, dust: { color: 0xffffff, size: 0.08, opacity: 0.85 },
+    exitColor: 0x2a3440, exitOpen: 0x2cff90, sky: ['#8fb8d8', '#c8e0f0', '#f2f8fc'], outline: 0x1b2634,
+  },
   forest: {
     label: 'MOONLIT FOREST', wallH: 5.6, ceiling: null, bg: 0x04100c, fog: [0x061410, 0.040], exposure: 1.5,
     ambient: [0x284038, 1.6], hemi: [0x5a8a78, 0x101810, 0.7], moon: [0x9ac8e8, 1.2, [-6, 12, -4]],
@@ -62,11 +68,14 @@ export function buildWorld(level, scene, params) {
   } else if (level.theme === 'city') {
     S.wall = TX.facade(256, T.wallColor ?? 0x4a5058, 31);
     S.floor = TX.ground(256, T.floorColor ?? 0x2a2c30, 32, { cracks: true, lines: true });
+  } else if (level.theme === 'frozen') { // ice-block outpost walls, packed snow floor
+    S.wall = TX.bricks(256, T.wallColor ?? 0xc4d6e4, 0x7e98ac, 51, 5);
+    S.floor = TX.ground(256, T.floorColor ?? 0xe6eef4, 52, { cracks: true });
   } else {
     S.wall = TX.foliage(256, T.wallColor ?? 0x2f6a3a, 41);
     S.floor = TX.ground(256, T.floorColor ?? 0x2c3a22, 42, { blades: 0x4a8a3a });
   }
-  S.stone = TX.bricks(256, level.theme === 'forest' ? 0x6c7068 : 0x958c8c, 0x1c1618, 13);
+  S.stone = level.theme === 'frozen' ? TX.bricks(256, 0xb4c6d6, 0x70889c, 13) : TX.bricks(256, level.theme === 'forest' ? 0x6c7068 : 0x958c8c, 0x1c1618, 13);
   S.planks = TX.planks(128, 0x7a5a36, 14);
   S.metal = TX.metal(128, 0x3c3c46, 15);
 
@@ -90,7 +99,7 @@ export function buildWorld(level, scene, params) {
 
   // ---------- walls, lintels, trim ----------
   const H = T.wallH;
-  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : 0x201a16, roughness: 0.9 });
+  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : level.theme === 'frozen' ? 0x3a4654 : 0x201a16, roughness: 0.9 });
   for (const w of level.walls) {
     solids.push(box(w.x, H / 2, w.z, w.w, H, w.d, wallMat(Math.max(w.w, w.d), H)));
     if (level.theme !== 'forest') box(w.x, 0.14, w.z, w.w + 0.12, 0.28, w.d + 0.12, trim); // baseboard
@@ -108,16 +117,17 @@ export function buildWorld(level, scene, params) {
   const planksMat = new THREE.MeshStandardMaterial({ map: S.planks, roughness: 0.9, color: 0xd8c0a0 });
   const barrelMat = level.theme === 'city'
     ? new THREE.MeshStandardMaterial({ color: 0x4a78b0, roughness: 0.5, metalness: 0.45 })
+    : level.theme === 'frozen' ? new THREE.MeshStandardMaterial({ color: 0xd0642a, roughness: 0.55, metalness: 0.5 })
     : new THREE.MeshStandardMaterial({ map: S.metal, roughness: 0.55, metalness: 0.7 });
   const dumpMat = new THREE.MeshStandardMaterial({ color: 0x3f8a64, roughness: 0.6, metalness: 0.3 });
   const bushMat = new THREE.MeshStandardMaterial({ map: S.wall.map, bumpMap: S.wall.bump, bumpScale: 2, roughness: 1, color: 0x6ab070, flatShading: true });
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6a6a64, roughness: 1, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ color: level.theme === 'frozen' ? 0xa8c4d8 : 0x6a6a64, roughness: level.theme === 'frozen' ? 0.35 : 1, flatShading: true });
   const trunkMat = new THREE.MeshStandardMaterial({ map: S.planks, color: 0x6a5240, roughness: 1 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x1f4a2a, roughness: 1, flatShading: true });
 
   for (const p of level.props) {
     if (p.kind === 'block') {
-      if (level.theme === 'forest') { // boulder
+      if (level.theme === 'forest' || level.theme === 'frozen') { // boulder / ice chunk
         const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), rockMat);
         m.scale.set(p.w * 0.62, 2.9, p.d * 0.62); m.position.set(p.x, 2.0, p.z); m.rotation.y = rng() * 3; g.add(m); solids.push(m);
         const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), rockMat);
@@ -140,8 +150,8 @@ export function buildWorld(level, scene, params) {
         const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, p.h, 14), stoneMat(2, p.h / 3));
         col.position.set(p.x, p.h / 2, p.z); g.add(col); solids.push(col);
         box(p.x, p.h - 0.15, p.z, 1.2, 0.3, 1.2, stoneMat(1, 0.3)); box(p.x, 0.15, p.z, 1.3, 0.3, 1.3, stoneMat(1, 0.3));
-        if (level.theme === 'city') { // hazard stripes
-          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0xd8b020, roughness: 0.7 }));
+        if (level.theme === 'city' || level.theme === 'frozen') { // hazard stripes
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.5, 14), new THREE.MeshStandardMaterial({ color: level.theme === 'frozen' ? 0xd0642a : 0xd8b020, roughness: 0.7 }));
           st.position.set(p.x, 1.3, p.z); g.add(st);
         }
       }
@@ -196,6 +206,9 @@ export function buildWorld(level, scene, params) {
         b.rotation.set(Math.sin(i * 2.1) * 0.35, 0, Math.cos(i * 1.7) * 0.35); tuft.add(b);
       }
       tuft.position.set(d.x, 0, d.z); g.add(tuft);
+    } else if (level.theme === 'frozen') { // snow drift
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 1, flatShading: true }));
+      m.scale.set(0.6 + d.s * 2.2, 0.16 + d.s * 0.5, 0.5 + d.s * 1.6); m.position.set(d.x, 0.04, d.z); m.rotation.y = d.rot; g.add(m);
     } else if (level.theme === 'city') { // litter
       const m = box(d.x, d.s * 0.2, d.z, d.s * 1.6, d.s * 0.4, d.s * 1.1, new THREE.MeshStandardMaterial({ color: trashCols[Math.floor(p * 40) % 4], roughness: 0.9 }));
       m.rotation.y = d.rot;
@@ -228,7 +241,7 @@ export function buildWorld(level, scene, params) {
       sp[i * 3] = level.W / 2 + Math.cos(a) * Math.cos(e) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = -level.D / 2 + Math.sin(a) * Math.cos(e) * r;
     }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, sizeAttenuation: false, fog: false, transparent: true, opacity: level.theme === 'ruins' ? 0.25 : 0.8 })));
+    g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, sizeAttenuation: false, fog: false, transparent: true, opacity: level.theme === 'ruins' ? 0.25 : level.theme === 'frozen' ? 0.12 : 0.8 })));
   }
 
   // ---------- lamps (one real light per room) ----------
@@ -402,6 +415,18 @@ function addScenery(g, level, T, rng) {
         const m = add(new THREE.Mesh(new THREE.ConeGeometry(4 + rng() * 3, h, 7), mat));
         const [x, z] = ring(r, a); m.position.set(x, h / 2 - 1, z);
       }
+    }
+  } else if (level.theme === 'frozen') {
+    halo('rgba(255,248,230,1)', 110, 0.7, 0.42);
+    const ridge = gradMat('#dfeaf4', horizon);
+    for (let i = 0; i < 18; i++) { // snow ridges
+      const a = (i / 18) * Math.PI * 2 + rng() * 0.3, r = 230 + rng() * 40, h = 40 + rng() * 60, w = 60 + rng() * 60;
+      const m = add(new THREE.Mesh(new THREE.ConeGeometry(w, h, 6), ridge)); const [x, z] = ring(r, a); m.position.set(x, h / 2 - 4, z); m.rotation.y = rng() * 3;
+    }
+    const mast = gradMat('#5a6a7c', '#c0d0de');
+    for (let i = 0; i < 9; i++) { // far radio masts and ice spires
+      const a = rng() * Math.PI * 2, r = 90 + rng() * 110, h = 24 + rng() * 30, [x, z] = ring(r, a);
+      const m = add(new THREE.Mesh(i % 3 ? new THREE.ConeGeometry(3, h, 5) : new THREE.CylinderGeometry(0.6, 0.9, h, 6), mast)); m.position.set(x, h / 2, z);
     }
   } else { // ruins
     halo('rgba(255,170,100,1)', 150, 0.4, 0.09, 290); // low, huge, setting sun

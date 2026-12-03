@@ -2,7 +2,7 @@
 // + glowing ground ring so enemies read instantly against the dark, moody world (look A, B-style clarity).
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { buildHuman } from './characters.js';
+import { buildHuman, outlineMat } from './characters.js';
 import { getModel } from './hostile-models.js';
 import { buildBear } from './creatures.js';
 
@@ -21,7 +21,6 @@ const LOOK = {
 const alertTex = TX.alertIcon('#ff3322');
 const ringTexCache = {};
 const ringTex = (c) => (ringTexCache[c] ||= TX.softDisc(...c));
-const outlineMat = new THREE.MeshBasicMaterial({ color: 0xf2eee0, side: THREE.BackSide, fog: false });
 
 // name tag above the head: type name in the type's colour, readable at range, hidden behind walls
 const nameCache = {};
@@ -60,6 +59,7 @@ export function makeEnemy(type, model) {
   // glowing ring on the floor: visible from across a room, colour-coded by type
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.5 : 1.7, big ? 2.5 : 1.7), new THREE.MeshBasicMaterial({ map: ringTex(L.ring), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+  ring.name = 'ring';
 
   const bar = hpBar(2.3, 2.85); root.add(bar.ui, bar.alert);
   const uiLift = big ? 0.55 : 0; bar.ui.position.y += uiLift; bar.alert.position.y += uiLift;
@@ -67,6 +67,13 @@ export function makeEnemy(type, model) {
   const nameTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(type, bright), transparent: true, depthWrite: false, fog: false }));
   nameTag.position.y = 2.05; nameTag.renderOrder = 9; root.add(nameTag);
   return { T, mesh: root, bodyMeshes: body, headMeshes: head, torsoG, headG, legs, armL, arm, flash, muzzle, ...bar, nameTag, walkPhase: 0, animate: H.animate || null, uiLift };
+}
+
+// Bright worlds (snow): a dark outline and a normal-blended ring so the enemy stays readable. hex = outline colour.
+const darkOutlines = {};
+export function styleForBrightWorld(e, hex) {
+  const m = (darkOutlines[hex] ||= new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide, fog: false }));
+  e.mesh.traverse((o) => { if (o.material === outlineMat) o.material = m; if (o.name === 'ring') o.material.blending = THREE.NormalBlending; });
 }
 
 export function updateEnemy(e, dt, ms, camera) {

@@ -2,10 +2,10 @@
 // A creature exposes the same members enemies.js expects from buildHuman, plus animate(e, dt, ms) that replaces the human limb block.
 // Model front is +Z, like the humans. Hit lists: every visible part that should be shootable is in `body` or `head`.
 import * as THREE from 'three';
+import { outlineMat } from './characters.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, flatShading: true, ...o });
 const glow = (color, k = 0.9) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.4 });
-const outlineMat = new THREE.MeshBasicMaterial({ color: 0xf2eee0, side: THREE.BackSide, fog: false });
 
 const REAR = 0.9; // max rear-up angle (radians) of the front half; keeps the head <= 2.6 m
 
