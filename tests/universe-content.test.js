@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { UNIVERSES, LOOK_KEYS, VARIANTS } from '../src/universe-data.js';
-import { HUMAN_KITS, EXTRA_IDS } from '../src/hostile-models.js';
+import { HUMAN_KITS, EXTRA_IDS, CREATURES, getModel } from '../src/hostile-models.js';
+import { BEAR_EXTRAS } from '../src/creatures.js';
 import { TWISTS, WEAPONS } from '../src/twists.js';
 
 const N = UNIVERSES.length, at = (i) => UNIVERSES[((i % N) + N) % N], ROLES = ['grunt', 'rusher', 'sniper'];
@@ -12,8 +13,9 @@ describe('universe calendar content', () => {
     for (const u of UNIVERSES) {
       expect(LOOK_KEYS).toContain(u.look); expect(VARIANTS[u.look][u.variant], `${u.world} variant`).toBeTruthy();
       for (const r of ROLES) {
-        const h = u.hostiles[r]; expect(HUMAN_KITS[u.look][r][h.model], `${u.world} ${r} model ${h.model}`).toBeTruthy();
-        h.extras.forEach((x) => expect(EXTRA_IDS).toContain(x));
+        const h = u.hostiles[r], m = getModel(u.look, r, h.model);
+        if (u.look === 'frozen' && r === 'rusher') { expect(m).toEqual({ kind: 'creature', id: 'bear' }); h.extras.forEach((x) => expect(BEAR_EXTRAS).toContain(x)); }
+        else { expect(m.kind, `${u.world} ${r} ${h.model}`).toBe('human'); expect(HUMAN_KITS[u.look][r][h.model], `${u.world} ${r} model ${h.model}`).toBeTruthy(); h.extras.forEach((x) => expect(EXTRA_IDS).toContain(x)); }
         expect(h.name.length).toBeGreaterThan(0); expect(h.tagline.length, h.name).toBeLessThanOrEqual(70);
       }
       for (const c of Object.values(u.planet).filter((v) => typeof v === 'string')) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
@@ -37,7 +39,16 @@ describe('universe calendar content', () => {
     for (const k of Object.keys(WEAPONS)) expect(wp[k] || 0, k).toBeGreaterThanOrEqual(6);
     for (const u of UNIVERSES) { expect(TWISTS[u.twist]).toBeTruthy(); expect(WEAPONS[u.weapon]).toBeTruthy(); }
   });
-  it('every look appears at least 12 times', () => { const c = count((u) => u.look); for (const l of LOOK_KEYS.filter((k) => k !== 'frozen')) expect(c[l]).toBeGreaterThanOrEqual(12); /* frozen days arrive in Task 5, which removes this filter */ });
+  it('every look appears at least 12 times', () => { const c = count((u) => u.look); for (const l of LOOK_KEYS) expect(c[l]).toBeGreaterThanOrEqual(12); });
+  it('frozen appears 15-20 times, never twice in a row, and the bear is its rusher', () => {
+    const z = UNIVERSES.filter((u) => u.look === 'frozen'); expect(z.length).toBeGreaterThanOrEqual(15); expect(z.length).toBeLessThanOrEqual(20);
+    for (let i = 0; i < N; i++) expect(at(i).look === 'frozen' && at(i + 1).look === 'frozen').toBe(false);
+    for (const u of z) expect(u.hostiles.rusher.model).toBe('bear'); expect(CREATURES.bear.role).toBe('rusher');
+  });
+  it('days 1-4 keep the original four worlds and hostiles', () => {
+    expect(UNIVERSES.slice(0, 4).map((u) => u.hostiles.grunt.name)).toEqual(['VAULT GUARD', 'ASH TROOPER', 'SYNDICATE ENFORCER', 'OUTPOST RANGER']);
+    expect(UNIVERSES.slice(0, 4).every((u) => u.variant === 'base')).toBe(true);
+  });
   it('hostile names are unique within a day and across consecutive days; legacy world names open the calendar', () => {
     for (let i = 0; i < N; i++) {
       const a = ROLES.map((r) => at(i).hostiles[r].name), b = ROLES.map((r) => at(i + 1).hostiles[r].name);

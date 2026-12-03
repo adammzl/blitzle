@@ -52,7 +52,7 @@ function hpBar(y, alertY) {
 export function makeEnemy(type, model) {
   const T = ENEMY_TYPES[type], L = LOOK[type];
   const M = model ? getModel(model.look, type, model.model) : null;
-  const H = M?.kind === 'creature' ? CREATURE_BUILDERS[M.id]() : M ? buildHuman(type, T.weapon, M.kit, model.extras, model.tint) : buildHuman(type, T.weapon);
+  const H = M?.kind === 'creature' ? CREATURE_BUILDERS[M.id](model.extras) : M ? buildHuman(type, T.weapon, M.kit, model.extras, model.tint) : buildHuman(type, T.weapon);
   const big = M?.kind === 'creature'; // creatures get a larger floor ring and raised UI anchors
   const root = H.root, { body, head, torso: torsoG, headG, legs, armL, arm, flash, muzzle } = H;
 

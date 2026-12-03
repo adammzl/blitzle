@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildBear } from '../src/creatures.js';
+import { buildBear, BEAR_EXTRAS } from '../src/creatures.js';
 import { CREATURES, getModel, checkCreature } from '../src/hostile-models.js';
 
 const box = (o) => new THREE.Box3().setFromObject(o);
@@ -39,6 +39,18 @@ describe('bear model', () => {
     b.animate(freshState({ raise: 1 }), 0.016, 0); b.root.updateMatrixWorld(true);
     expect(unionOf(b.head).max.y).toBeGreaterThan(rest + 0.2);
   });
+});
+
+describe('bear extras', () => {
+  const count = (b) => { let n = 0; b.root.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const base = buildBear();
+  for (const id of BEAR_EXTRAS) it(`extra ${id} adds meshes and keeps the bear fair`, () => {
+    const b = buildBear([id]); b.root.updateMatrixWorld(true);
+    expect(count(b)).toBeGreaterThan(count(base));
+    const s = size(box(b.root)); expect(s.y).toBeLessThanOrEqual(2.6); expect(s.x).toBeLessThanOrEqual(1.6); expect(s.z).toBeLessThanOrEqual(2.4);
+    const hs = size(unionOf(b.head)); expect(Math.max(hs.x, hs.y, hs.z)).toBeGreaterThanOrEqual(0.5);
+  });
+  it('unknown extras are ignored', () => { expect(count(buildBear(['nope']))).toBe(count(base)); });
 });
 
 describe('creature registry', () => {

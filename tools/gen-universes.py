@@ -2,25 +2,28 @@
 # Authoring helper for the 90-day calendar: emits the UNIVERSES literal into src/universe-data.js.
 # The generated file is the source of truth; edit it (or this script and re-run) to change content.
 import json, re, sys
-LOOKS = ['bunker', 'ruins', 'city', 'forest']
-ORDERS = [['bunker','ruins','city','forest'], ['ruins','forest','bunker','city'], ['forest','bunker','city','ruins'], ['city','forest','ruins','bunker'], ['ruins','city','bunker','forest']]
-VAR = {'bunker': ['base','redalert','flooded'], 'ruins': ['base','dawn','ashstorm'], 'city': ['base','rain','blackout'], 'forest': ['base','ember','mist']}
+import itertools, random
+LOOKS = ['bunker', 'ruins', 'city', 'forest', 'frozen']
+VAR = {'frozen': ['base','whiteout','aurora'], 'bunker': ['base','redalert','flooded'], 'ruins': ['base','dawn','ashstorm'], 'city': ['base','rain','blackout'], 'forest': ['base','ember','mist']}
 TW = ['ammo','headshot','swarm','sniper','blackout','sprint']; WP = ['carbine','pistol','smg','shotgun']
-BPM = {'bunker': 92, 'ruins': 86, 'city': 108, 'forest': 78}
-FAST = {'redalert','ashstorm','blackout','ember'}; CALM = {'flooded','dawn','mist'}
+BPM = {'bunker': 92, 'ruins': 86, 'city': 108, 'forest': 78, 'frozen': 70}
+FAST = {'redalert','ashstorm','blackout','ember','whiteout'}; CALM = {'flooded','dawn','mist','aurora'}
+BEAR_EXTRAS = ['scarf','patch','badge','antenna']
 EXTRA = ['goggles','scarf','badge','antenna','patch','shades','pouches']
-KITS = {'bunker': ['vault','breacher','watcher'], 'ruins': ['ash','cinder','dusk'], 'city': ['enforcer','bruiser','eye'], 'forest': ['ranger','feral','moon']}
+KITS = {'frozen': ['crew', None, 'whitecoat'], 'bunker': ['vault','breacher','watcher'], 'ruins': ['ash','cinder','dusk'], 'city': ['enforcer','bruiser','eye'], 'forest': ['ranger','feral','moon']}
 ROLES = ['grunt','rusher','sniper']
 WORLDS = {
  'bunker': ['KESSARA-9','HOLLOW VAULT','DEEPWATCH 4','TALLOW STATION','GRAVEMARK','SUBLEVEL ZERO','IRON CISTERN','COLD ARCHIVE','SILO 12','PARAGON BUNKER','LAST BULKHEAD','MERIDIAN VAULT','CARDINAL DEEP','OSSUARY-3','BLACKLINE','THE LEDGER','ASH SILO','QUIET SHAFT','RELIQUARY','HALCYON-B','WARDEN’S REST','STILL WATER','KILN-6','THE ESCROW'],
  'ruins': ['EMBER REACH','CINDER STEPS','SAND CHAPEL','KARAK DUSK','THE BROKEN ARCH','OSSIAN FORUM','SUNDER GATE','ASHEN COURT','LAST BASILICA','RUSTED ZENITH','VESPER TERRACE','MARROW HALL','DRIFT CITADEL','COPPER STAIRS','GLASS ACROPOLIS','THE SALT STEPS','HOLLOW BELFRY','DUSKHAVEN','THORN COLONNADE','PYRE ROW','SCARLET MESA','THE WIDOW’S WALL','TARNISH','SEPULCHRE-9'],
  'city': ['NEON WARD-7','CHROME ALLEY','LOWLIGHT DISTRICT','KOWLOON-X','THE GLASS MILE','VELVET GRID','SLIPSTREAM SQUARE','OVERPASS 9','RAINMARKET','TOLL ROW','CINDER NEON','HALOGEN WARD','TRANSIT CROSS','CORPORATE REACH','SYNDICATE PLAZA','THE LONG BLOCK','ARCADE 22','STATIC DISTRICT','MIDNIGHT FREIGHT','SIGNAL HILL','PAWN TOWER','GRIDLOCK-3','THE UNDERPASS','LUMEN ROW'],
+ 'frozen': ['WHITE STATION','POLAR WARD','ICE LOCK 9','HOARFROST BASE','NORTHERN CISTERN','CRYO FIELD','THE WHITE LINE','GLACIER RUN','PERMAFROST-4','FROZEN RELAY','ARCTIC DEPOT','SNOWBOUND DOCK','WINTERMARK','SLEET HOLLOW','TUNDRA GATE','THE PALE YARD','BLIZZARD KEEP','ICEFALL CAMP','COLD STORAGE','SHIVER POINT','FLURRY STATION','BOREAL OUTPOST','HIBERNAL-3','DEEP WINTER'],
  'forest': ['PINE HOLLOW','THORNWOOD','MOONGLADE','WITHERBROOK','LANTERN BOG','HOLLOW OAKS','SILVER FERNS','DEEPROOT','OWL MARCH','GRAVE CANOPY','MIRKWATER','STAG REACH','FEN OF LAMPS','IVORY GROVE','WILLOW WAKE','DARKMOSS','BRAMBLE KEEP','HEARTWOOD-5','COLD HOLLOW','NIGHT ARBOR','FOXFIRE GLEN','THE TANGLE','WYRM PINES','LOW CANOPY'],
 }
 PLANETS = {
  'bunker': [('#6b6f66','#9fb5a8','#c9d3cc',False),('#58606a','#8fb0c8','#c0ccd6',False),('#74685a','#c8b090','#d8ccb8',True),('#4a5a52','#80c0a8','#b8d4c8',False),('#6a5a6a','#b890b8','#d4c0d4',True),('#5a6270','#88a0d0','#c0c8e0',False)],
  'ruins': [('#8a4a38','#ff9a62','#e8b48a',True),('#9a5a30','#ffc070','#f0d0a0',False),('#7a3a40','#ff7a8a','#e8a8b0',True),('#8a6a3a','#ffd080','#ecd8a8',False),('#6a3a30','#e87850','#d8a088',True),('#a07048','#ffb890','#f0d0b8',False)],
  'city': [('#1d2c4f','#4aa8ff','#7a8fc2',False),('#2a2050','#a070ff','#a898d8',True),('#103a4a','#40e0e8','#80c8d0',False),('#401c48','#ff5ad0','#c890c8',False),('#1c3a5a','#60c0ff','#90b0d8',True),('#2a2a58','#8890ff','#a8a8e0',False)],
+ 'frozen': [('#d8e4ee','#9ad4ff','#ffffff',False),('#c8d8e8','#a0f0ff','#f0faff',True),('#b0c4d8','#80b8ff','#e0ecf8',False),('#d0e0e0','#90e0d8','#f4fcfc',True),('#a8b8d0','#a0a8ff','#dce0f4',False),('#e0e8f0','#ffd8b0','#fff4e8',True)],
  'forest': [('#1f4a3c','#58e0c0','#a8d8c8',True),('#2a5a28','#90e870','#c0e0a8',False),('#1a4a50','#50d8e0','#a0d4d8',True),('#3a4a20','#c8e060','#d4e0a0',False),('#2a3a50','#70b0e8','#a8c4e0',True),('#3a5038','#a0d8a0','#c8e0c0',False)],
 }
 POOL = {
@@ -33,6 +36,9 @@ POOL = {
  'city': {'grunt': [('NEON PATROL','Reflects the signs, not the law.'),('TOLL COLLECTOR','Collects time. Takes it by force.'),('HALOGEN GUARD','Always under a streetlight, never alone.'),('LOBBY SECURITY','Smiles at visitors. Not today.'),('MIDNIGHT BEAT','Walks the ward until someone runs.')],
           'rusher': [('ALLEY SMASH','Out of the crowd, straight at you.'),('GRID BREAKER','Treats red lights as a suggestion.'),('CROWD CUTTER','Moves through people like water.'),('DOCK HAMMER','Built on a loading bay and bad debts.'),('CHROME FIST','Cybernetic and not very subtle.')],
           'sniper': [('SIGNAL SHOT','Waits on the antenna, aims on the beep.'),('TOWER GHOST','Seen from the street only afterwards.'),('BILLBOARD EYE','Hidden in the advert you ignored.'),('RAIN SNIPER','Water on the lens, patience in the hands.'),('LONG BLOCK','Fires down the avenue, never twice.')]},
+ 'frozen': {'grunt': [('PARKA GUARD','Zipped to the chin, finger on the trigger.'),('SNOWDRIFT TROOPER','Fights from behind the weather.'),('BREAKROOM HAND','Off shift, never off duty.'),('FROST SENTRY','Counts breaths in the cold.'),('DEEP-FREEZE CREW','Thawed out. Not happy.')],
+            'rusher': [('TUNDRA MAW','Too many teeth. Too much appetite.'),('GLACIER BEAST','Wakes when the ice cracks.'),('FROSTBITE','Fast, furious, and always hungry.'),('PALE HOWLER','It was a bear. It still is, somehow.'),('STATION GRIZZLY','Escaped the lab. Brought the lab with it.')],
+            'sniper': [('WHITE COAT','Invisible until the muzzle flash.'),('SNOW LINE','Lies still in the drift until you pass.'),('ICE PICK','One round. One answer.'),('PERMAFROST EYE','Patient since the last thaw.'),('FLURRY SHOT','Fires through the storm, never blinks.')]},
  'forest': {'grunt': [('PINE WARDEN','Keeps the treeline, knows every trunk.'),('MOSS SENTRY','Quiet as the forest, twice as patient.'),('LANTERN GUARD','Lit from within, aimed from afar.'),('BRAMBLE SCOUT','Fights among the thorns.'),('HOLLOW TROOPER','Hollowed out, not hollow in aim.')],
             'rusher': [('THORN BRAWLER','Hunts in a straight line, through brambles.'),('WOLF RUNNER','Howls first. Strikes second.'),('BARK BRUTE','Hits like a falling bough.'),('FEN CHARGER','Comes out of the mist, swinging.'),('ROOTBREAKER','Tears up the earth to reach you.')],
             'sniper': [('OWL EYE','Silent, patient, the last thing you hear.'),('CANOPY MARKSMAN','Aim from above, patience from below.'),('MIST SHOOTER','A shape in the fog, then the flash.'),('FOXFIRE RIFLE','Misdirects you with lights.'),('GLEN WATCHER','Sees you from three trees away.')]},
@@ -41,19 +47,30 @@ POOL = {
 LEG = {'bunker': [('VAULT GUARD','Hired muscle. Holds the corridor and trades shots.'),('BREACHER','Built to hit hard at arm’s length.'),('WATCHER','Sees you long before you see it.')],
        'ruins': [('ASH TROOPER','Scavenger soldier in salvaged plate.'),('CINDER HOUND','Screams, sprints, swings.'),('DUSK MARKSMAN','Sets up where the light dies.')],
        'city': [('SYNDICATE ENFORCER','Corporate security with a sidearm.'),('STREET BRUISER','Closes the gap through the crowd.'),('ROOFTOP EYE','High ground, long patience.')],
+       'frozen': [('OUTPOST HAND','Frozen crew with a sidearm and nothing to lose.'),('WHITE TERROR','It was a bear. The station did something to it.'),('RIDGE WATCHER','A white coat on a white ridge. Then a flash.')],
        'forest': [('OUTPOST RANGER','Patrols the treeline, keeps distance.'),('FERAL RAIDER','Hunts in a straight, fast line.'),('MOON SPOTTER','A glint in the pines, then a flash.')]}
-combos = {l: {r: [(m, ex) for m in ('default', KITS[l][ROLES.index(r)]) for ex in ([[]] + [[e] for e in EXTRA])] for r in ROLES} for l in LOOKS}
+combos = {l: {r: [(m, ex) for m in ('default', KITS[l][ROLES.index(r)]) for ex in ([[]] + [[e] for e in EXTRA])] for r in ROLES if KITS[l][ROLES.index(r)]} for l in LOOKS}
+combos['frozen']['rusher'] = [('bear', ex) for ex in ([[]] + [[e] for e in BEAR_EXTRAS])]
+# deal: days 1-4 are the four original worlds; later days run in 5-day cycles of all five looks
+rng = random.Random(11)
+PERMS = list(itertools.permutations(LOOKS)); rng.shuffle(PERMS)
+DEAL = [(l, 0) for l in LOOKS[:4]]; prev = 'forest'; k = 0
+while len(DEAL) < 90:
+    p = next(q for q in PERMS if q[0] != prev)
+    PERMS.remove(p); PERMS.append(p)
+    DEAL += [(l, k) for l in p]; prev = p[-1]; k += 1
+DEAL = DEAL[:90]
 def q(s): return json.dumps(s, ensure_ascii=False)
 recs, occ = [], {l: 0 for l in LOOKS}
 for i in range(90):
-    k, pos = divmod(i, 4); order = ORDERS[k % 5]; look = order[pos]; o = occ[look]; occ[look] += 1
-    variant = VAR[look][k % 3]
+    look, k = DEAL[i]; o = occ[look]; occ[look] += 1
+    variant = 'base' if i < 4 else VAR[look][(k + 1) % 3]
     planet = PLANETS[look][o % 6]
     hostiles = {}
     for ri, r in enumerate(ROLES):
         if o == 0: name, tag = LEG[look][ri]
-        else: name, tag = POOL[look][r][(o * 3 + ri) % 5] if False else POOL[look][r][(o - 1 + ri) % 5]
-        ci = 0 if o == 0 else 1 + (o * 4 + ri * 3) % 15
+        else: name, tag = POOL[look][r][(o - 1 + ri) % 5]
+        ci = 0 if o == 0 else (1 + o % 4 if (look == 'frozen' and r == 'rusher') else 1 + (o * 4 + ri * 3) % 15)
         m, ex = combos[look][r][ci]
         hostiles[r] = dict(name=name, tagline=tag, model=m, extras=ex)
     music = {'key': [0, 2, -2, 3, -1][o % 5]}

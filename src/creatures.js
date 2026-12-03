@@ -10,7 +10,10 @@ const glow = (color, k = 0.9) => new THREE.MeshStandardMaterial({ color, emissiv
 const REAR = 0.9; // max rear-up angle (radians) of the front half; keeps the head <= 2.6 m
 
 // The mutated white bear (rusher). Quadruped: four leg pivots, front legs double as forepaws (arm = right, armL = left).
-export function buildBear() {
+export const BEAR_EXTRAS = ['scarf', 'patch', 'badge', 'antenna'];
+
+// extras (day cosmetics): scarf = tattered station-issue collar, patch = extra armour plates on the flank, badge = ear tag, antenna = radio collar mast
+export function buildBear(extras = []) {
   const root = new THREE.Group(), body = [], head = [];
   const fur = std(0xe8eef2), plate = std(0x5e6268), vein = std(0x55687c), bone = std(0xd8d2c0), dark = std(0x2a2e34);
   const eyeM = glow(0x9ad8ff, 1.4), jawGlow = glow(0x9ad8ff, 0.7);
@@ -40,6 +43,11 @@ export function buildBear() {
   }
   put(new THREE.BoxGeometry(0.24, 0.025, 0.2), jawGlow, 0, -0.145, 0.28, headG, head);                           // glowing mouth seam
   put(new THREE.SphereGeometry(0.035, 8, 6), dark, 0, -0.02, 0.5, headG, head);                                  // nose
+  const ex = new Set(extras || []), red = std(0xc0442c);
+  if (ex.has('scarf')) put(new THREE.TorusGeometry(0.3, 0.06, 6, 14), red, 0, -0.02, -0.18, headG, body, 0, [0, 0, 0], [1, 1, 1.4]);
+  if (ex.has('badge')) put(new THREE.BoxGeometry(0.06, 0.08, 0.02), glow(0xff8a30, 0.9), 0.2, 0.2, -0.04, headG, head);
+  if (ex.has('patch')) for (let i = 0; i < 3; i++) put(new THREE.BoxGeometry(0.22, 0.05, 0.2), plate, 0.42, 0.1 - i * 0.1, 0.35 + i * 0.18, torso, body, 0, [0, 0.2 * i, 0.5]);
+  if (ex.has('antenna')) { put(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 5), dark, 0.15, 0.62, 0.9, torso, body); put(new THREE.SphereGeometry(0.03, 6, 6), glow(0xff3020, 1.2), 0.15, 0.84, 0.9, torso, body); }
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.05, 0.5); headG.add(muzzle);
   const flash = new THREE.Object3D(); flash.visible = false; muzzle.add(flash);
 
