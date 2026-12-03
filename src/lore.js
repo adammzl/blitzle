@@ -3,6 +3,7 @@ export const ZONES = {
   bunker: { name: 'SUBLEVEL 9', place: 'Meridian Missile Silo', line: 'Concrete, rust and one working lamp per room.' },
   ruins:  { name: 'THE ASH DISTRICT', place: 'Old Meridian, dusk', line: 'Burnt-out blocks. The sky never finished going dark.' },
   city:   { name: 'NEON WARD', place: 'Meridian Downtown, night', line: 'Rain-slick streets under a billion lit windows.' },
+  frozen: { name: 'WHITE STATION', place: 'Outpost 31, polar day', line: 'Bright snow, a pale sky, and something huge moving in it.' },
   forest: { name: 'PINE HOLLOW', place: 'Outpost 14, moonlit', line: 'A moon, a treeline, and something watching from it.' },
 };
 

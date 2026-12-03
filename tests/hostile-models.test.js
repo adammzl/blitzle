@@ -49,9 +49,10 @@ describe('every kit and extra is a fair, playable model', () => {
 
 describe('models really differ', () => {
   for (const role of ROLES) it(`${role}: each look has its own flavoured kit and adds meshes over the default`, () => {
-    const flav = LOOK_KEYS.map((l) => { const k = Object.keys(HUMAN_KITS[l][role]).find((id) => id !== 'default'); return { l, k, spec: HUMAN_KITS[l][role][k] }; });
+    const humanLooks = LOOK_KEYS.filter((l) => !(l === 'frozen' && role === 'rusher')); // the frozen rusher is the bear (a creature)
+    const flav = humanLooks.map((l) => { const k = Object.keys(HUMAN_KITS[l][role]).find((id) => id !== 'default'); return { l, k, spec: HUMAN_KITS[l][role][k] }; });
     for (const f of flav) expect(f.k).toBeTruthy();
-    const json = flav.map((f) => JSON.stringify(f.spec)); expect(new Set(json).size).toBe(LOOK_KEYS.length);
+    const json = flav.map((f) => JSON.stringify(f.spec)); expect(new Set(json).size).toBe(humanLooks.length);
     const base = meshCount(buildHuman(role, BASE[role].weapon));
     for (const f of flav) expect(meshCount(buildHuman(role, BASE[role].weapon, f.spec))).toBeGreaterThan(base);
   });

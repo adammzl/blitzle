@@ -18,7 +18,7 @@ export function seedForDay(n, start) { return shiftSeed(startOf(start), n - 1); 
 export function legacyUniverse(seed, look) {
   const key = LOOK_KEYS.includes(look) ? look : themeForSeed(seed), L = LEGACY[key];
   return { n: L.num, legacy: true, world: L.world, look: key, variant: 'base', planet: { ...L.planet },
-    hostiles: Object.fromEntries(Object.entries(L.hostiles).map(([r, [name, tagline]]) => [r, { name, tagline, model: 'default', extras: [] }])),
+    hostiles: Object.fromEntries(Object.entries(L.hostiles).map(([r, [name, tagline]]) => [r, { name, tagline, model: L.models?.[r] || 'default', extras: [] }])),
     twist: twistForSeed(seed), weapon: weaponForSeed(seed), music: {} };
 }
 

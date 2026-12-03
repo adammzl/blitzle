@@ -21,6 +21,11 @@ export const HUMAN_KITS = {
     rusher: { default: {}, bruiser:  { vest: 0x30202a, head: 'headset', shoulders: 'furcollar', front: 'bandolier' } },
     sniper: { default: {}, eye:      { vest: 0x0e1c2c, head: 'monocle', shoulders: 'epaulets', back: 'tank' } },
   },
+  frozen: { // the rusher here is the bear (a creature), so it has no human kits
+    grunt:  { default: {}, crew:      { vest: 0x5a6e82, gear: 0x2a3038, head: 'headset', shoulders: 'furcollar', back: 'tank' } },
+    rusher: { default: {} },
+    sniper: { default: {}, whitecoat: { vest: 0xc8d4de, gear: 0x303840, head: 'bandana', shoulders: 'furcollar', back: 'cape', front: 'apron' } },
+  },
   forest: {
     grunt:  { default: {}, ranger: { vest: 0x2a3a22, gear: 0x2a2418, head: 'widehat', shoulders: 'furcollar', back: 'bedroll' } },
     rusher: { default: {}, feral:  { vest: 0x3a2a14, head: 'horns', shoulders: 'pauldrons', front: 'tabard' } },
