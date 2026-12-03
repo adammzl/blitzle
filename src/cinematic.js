@@ -11,7 +11,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (u) => u * u * (3 - 2 * u);
 const ease = (u) => 0.55 * u + 0.45 * smooth(u); // mostly linear so the camera never fully stops between shots
 
-export function buildStage(scene, level) {
+export function buildStage(scene, level, uni = null) {
   const g = new THREE.Group(); scene.add(g);
   const sx = level.start.x, sz = level.start.z;
   const room = level.cells[0];
@@ -24,7 +24,7 @@ export function buildStage(scene, level) {
   const roster = [];
   const spots = [['sniper', -1.4, -3.3], ['grunt', 0.9, -4.0], ['rusher', 3.4, -3.0]];
   for (const [type, dx, dz] of spots) {
-    const e = makeEnemy(type);
+    const e = makeEnemy(type, uni ? { look: uni.look, ...uni.hostiles[type] } : undefined);
     e.mesh.position.set(sx + dx, 0, sz + dz); e.mesh.rotation.y = 0.15 - dx * 0.06;
     e.ui.visible = false; e.alert.visible = false; e.nameTag.scale.set(1.5, 0.375, 1); e.nameTag.position.y = 2.2;
     if (type === 'rusher') { e.arm.rotation.x = -2.3; e.armL.rotation.x = -0.4; }

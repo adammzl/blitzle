@@ -9,7 +9,7 @@ export function perfStrip(r) {
 }
 
 export function buildShareText(r) {
-  return [`DAILY FPS #${r.universe.num} ${r.universe.world}`, `${r.kind} ${Math.round(fin(r.score))} pts  ${fin(r.t).toFixed(1)}s`, perfStrip(r)].join('\n');
+  return [`DAILY FPS #${r.universe.n} ${r.universe.world}`, `${r.kind} ${Math.round(fin(r.score))} pts  ${fin(r.t).toFixed(1)}s`, perfStrip(r)].join('\n');
 }
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@ export function showEnd(r, { onRetry, onMenu }) {
   const clear = r.kind === 'CLEAR';
   $('eKind').textContent = r.kind; $('eKind').className = 'hl ' + (clear ? 'ok' : 'bad');
   $('eBanner').textContent = r.flawless ? 'FLAWLESS' : r.newBest ? 'NEW BEST' : '';
-  $('eWorld').textContent = `UNIVERSE ${r.universe.num}  -  ${r.universe.world}`;
+  $('eWorld').textContent = `UNIVERSE ${r.universe.n}  -  ${r.universe.world}`;
   const total = r.total > 0 ? r.total : 0;
   const rows = [
     ['TIME', fin(r.timeP), `${fin(r.t).toFixed(1)} s`],

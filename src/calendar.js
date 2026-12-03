@@ -29,3 +29,20 @@ export function universeForSeed(seed, opts = {}) {
   if (opts.look && LOOK_KEYS.includes(opts.look) && opts.look !== rec.look) return legacyUniverse(seed, opts.look);
   return { ...rec, n, legacy: false };
 }
+
+// Parse the page query into what the game should load. `today` is the UTC date seed. day/variant are dev-only.
+export function resolveDay(search, today) {
+  const p = new URLSearchParams(search), dev = p.has('dev'), out = { seed: today };
+  const s = Number(p.get('seed'));
+  if (Number.isInteger(s) && s >= 19000101 && s <= 29991231) out.seed = s;
+  if (dev) {
+    const d = Number(p.get('day'));
+    if (Number.isInteger(d) && d >= 1 && d <= 100000) out.seed = seedForDay(d);
+    if (p.get('variant')) out.variant = p.get('variant');
+  }
+  if (LOOK_KEYS.includes(p.get('theme'))) out.look = p.get('theme');
+  return out;
+}
+
+// ghost / best-run storage key; format must never change (existing saved runs depend on it)
+export const ghostKeyFor = (seed, twist, weapon, look) => [seed, twist, weapon, look].join(':');

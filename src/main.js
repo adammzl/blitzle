@@ -13,8 +13,9 @@ import { buildSpaceIntro } from './space.js';
 import { ZONES, shiftSeed, contractNo, prettyDate, untilNextDrop, fmtCountdown, TIPS } from './lore.js';
 import { showEnd, hideEnd } from './endscreen.js';
 import { createBriefing } from './briefing.js';
-import { universeFor } from './universes.js';
-import { TWISTS, TWIST_KEYS, WEAPONS, WEAPON_KEYS, twistForSeed, weaponForSeed } from './twists.js';
+import { universeForSeed, resolveDay, ghostKeyFor } from './calendar.js';
+import { moodFor } from './universe-data.js';
+import { TWISTS, TWIST_KEYS, WEAPONS, WEAPON_KEYS } from './twists.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -30,8 +31,9 @@ const remaining = () => TIME_LIMIT + S.bonus - S.t;
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev'); // T/Y/U/N test shortcuts exist only with ?dev
 const today = (() => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); })();
-let seed = +params.get('seed') || today;
-let themeOverride = THEMES.includes(params.get('theme')) ? params.get('theme') : null;
+const start = resolveDay(location.search, today);
+let seed = start.seed, variantOverride = start.variant || null, UNI = null;
+let themeOverride = start.look || null;
 let twistOverride = TWIST_KEYS.includes(params.get('twist')) ? params.get('twist') : null;
 let weaponOverride = WEAPON_KEYS.includes(params.get('weapon')) ? params.get('weapon') : null;
 
@@ -67,13 +69,15 @@ function loadLevel() {
   if (stage) { stage.dispose(); stage = null; }
   if (world) world.dispose();
   if (vm) { camera.remove(vm.group); camera.remove(vm.fillA); camera.remove(vm.fillB); }
-  TWIST = TWISTS[twistOverride || twistForSeed(seed)];
-  const wkey = weaponOverride || weaponForSeed(seed), base = WEAPONS[wkey];
+  UNI = universeForSeed(seed, { look: themeOverride });
+  if (variantOverride && DEV) UNI = { ...UNI, variant: variantOverride };
+  TWIST = TWISTS[twistOverride || UNI.twist];
+  const wkey = weaponOverride || UNI.weapon, base = WEAPONS[wkey];
   GUN = { ...base, key: wkey, ammo: Math.max(4, Math.round(base.ammo * (TWIST.ammoMul || 1))) };
   TIME_LIMIT = TWIST.timeLimit || 75; BODY_DMG = TWIST.bodyDmg ?? 1;
-  level = generateLevel(seed, themeOverride, TWIST.level || {});
-  applyRenderer(renderer, scene, camera, resolveLook(level.theme, DEV ? (params.get('variant') || 'base') : 'base'));
-  world = buildWorld(level, scene, resolveLook(level.theme, DEV ? (params.get('variant') || 'base') : 'base'));
+  level = generateLevel(seed, UNI.look, TWIST.level || {});
+  applyRenderer(renderer, scene, camera, resolveLook(UNI.look, UNI.variant));
+  world = buildWorld(level, scene, resolveLook(UNI.look, UNI.variant));
   world.setExitOpen(true);
   if (TWIST.fogMul) scene.fog.density *= TWIST.fogMul;
   fogBase = scene.fog.density;
@@ -87,7 +91,7 @@ function loadLevel() {
   spawnEnemies();
   // ghost: your best run of exactly this daily setup (seed + twist + weapon + theme)
   if (ghost) ghost.dispose();
-  ghostKey = [seed, twistOverride || twistForSeed(seed), wkey, level.theme].join(':');
+  ghostKey = ghostKeyFor(seed, twistOverride || UNI.twist, wkey, level.theme);
   ghostData = loadGhost(ghostKey);
   ghost = ghostData ? new GhostPlayer(ghostData, scene) : null;
   if (ghost) ghost.setEnabled(ghostOn);
@@ -96,7 +100,7 @@ function loadLevel() {
   $('osub').style.whiteSpace = 'pre-line';
   $('wname').textContent = `${GUN.label}  /  ${TWIST.label}`;
   if (menuSpace) { menuSpace.dispose(); menuSpace = null; }
-  if (inTitle) { stage = buildStage(scene, level); setPre(true); menuSpace = buildSpaceIntro(universeFor(level.theme), seed); menuSpace.menuShift = 0.17; }
+  if (inTitle) { stage = buildStage(scene, level, UNI); setPre(true); menuSpace = buildSpaceIntro(UNI, seed); menuSpace.menuShift = 0.17; }
   refreshMenu();
 }
 
@@ -107,7 +111,7 @@ function spawnEnemies() {
       bob: i, face: d.face, baseFace: d.face, phase: i * 1.7, kick: 0, flinch: 0, flashT: 0, px: d.x, pz: d.z,
       strafeDir: 1, strafeT: 0, raise: 0, swing: 0, moving: false,
     };
-    Object.assign(e, makeEnemy(d.type));
+    Object.assign(e, makeEnemy(d.type, { look: UNI.look, ...UNI.hostiles[d.type] }));
     e.hitAll = e.bodyMeshes.concat(e.headMeshes);
     e.mesh.position.set(d.x, 0, d.z); e.mesh.rotation.y = d.face;
     if (e.T.laser) {
@@ -353,7 +357,7 @@ function endRun(kind) {
       newBest = ok; if (!ok) note = 'COULD NOT SAVE GHOST (STORAGE BLOCKED)';
     } else note = `GHOST STILL FASTER: BEST ${prev.score}`;
   }
-  const result = { kind, score: final, t: S.t, bonus: S.bonus, hp: S.hp, hpP: r.hpP, timeP: r.timeP, acc: r.acc, accP: Math.round(r.acc * 100), ammo: S.ammo, ammoMax: GUN.ammo, ammoP: r.ammoP, kills: S.kills, total: r.total, mult: r.mult, headshots: S.headshots, flawless, ghostDelta, newBest, note, universe: universeFor(level.theme) };
+  const result = { kind, score: final, t: S.t, bonus: S.bonus, hp: S.hp, hpP: r.hpP, timeP: r.timeP, acc: r.acc, accP: Math.round(r.acc * 100), ammo: S.ammo, ammoMax: GUN.ammo, ammoP: r.ammoP, kills: S.kills, total: r.total, mult: r.mult, headshots: S.headshots, flawless, ghostDelta, newBest, note, universe: UNI };
   $('sv').textContent = final;
   showEnd(result, {
     onRetry: () => { hideEnd(); loadLevel(); beginPlay(); lockPointer(); },
@@ -374,7 +378,7 @@ const MENU_TEXT = 'WASD move   MOUSE aim   CLICK shoot\nHeadshot = instant kill.
 function beginPlay(fromIntro = false) {
   S.state = 'play'; if (!fromIntro) { setPre(false); if (stage) { stage.dispose(); stage = null; } } S.last = performance.now(); S.accum = 0;
   $('overlay').classList.add('hidden'); document.body.classList.remove('urgent'); $('sv').textContent = '--';
-  if (!fromIntro) startMusic(level.theme); setIntensity(0.3);
+  if (!fromIntro) startMusic(moodFor(UNI)); setIntensity(0.3);
   toast(`${TWIST.label}  -  ${TWIST.blurb}`, 3200);
   setTimeout(() => { if (S.state === 'play') toast(`${GUN.label}: ${GUN.perk}`, 3400); }, 3500);
 }
@@ -413,7 +417,7 @@ function setPre(on) {
 function setLoad(p, text) { $('lbar').firstElementChild.style.width = Math.round(p * 100) + '%'; if (text) $('lstat').textContent = text; }
 function refreshMenu() {
   const z = ZONES[level.theme], gh = ghostData;
-  { const u = universeFor(level.theme); $('uniN').textContent = u.num; $('uniW').textContent = u.world; }
+  $('uniN').textContent = UNI.n; $('uniW').textContent = UNI.world;
   $('mNo').textContent = contractNo(seed); $('mDate').textContent = prettyDate(seed);
   const isToday = seed === today; $('mBadge').textContent = isToday ? 'TODAY' : 'PAST MAP'; $('mBadge').classList.toggle('past', !isToday);
   $('dNext').disabled = seed >= today; $('dPrev').disabled = seed <= shiftSeed(today, -30);
@@ -467,9 +471,9 @@ function changeDay(d) {
 }
 
 const CAPS = () => {
-  const z = ZONES[level.theme], u = universeFor(level.theme);
+  const z = ZONES[level.theme], u = UNI;
   return [
-    { t0: 0.3, t1: 2.9, l1: `UNIVERSE <span class="z">${u.num}</span>`, l2: u.world },
+    { t0: 0.3, t1: 2.9, l1: `UNIVERSE <span class="z">${u.n}</span>`, l2: u.world },
     { t0: 3.0, t1: 4.4, l1: 'MERIDIAN <span class="z">2091</span>', l2: `CONTRACT #${contractNo(seed)}  -  ${prettyDate(seed)}` },
     { t0: 5.3, t1: 8.3, l1: `<span class="z">${z.name}</span>`, l2: `${level.enemies.length} HOSTILES  -  ${TIME_LIMIT} SECONDS  -  EVERY KILL STEALS TIME BACK` },
     { t0: 8.6, t1: 11.0, l1: 'THE SYNDICATE SELLS TIME', l2: 'One zone a day. The same for every runner on Earth.' },
@@ -482,8 +486,8 @@ function startIntro() {
   const c = $('cine'); c.classList.remove('hidden'); void c.offsetWidth; c.classList.add('on'); $('cap').innerHTML = ''; capIdx = -1;
   caps = CAPS();
   stage.setLineup(false); introT = 0; spaceCut = false; intro = buildIntro(level, S.yaw);
-  space = menuSpace || buildSpaceIntro(universeFor(level.theme), seed); menuSpace = null; markers = addLayoutMarkers(scene, level); setFlash(0, 0);
-  startMusic(level.theme); setIntensity(0.12); ui('riser');
+  space = menuSpace || buildSpaceIntro(UNI, seed); menuSpace = null; markers = addLayoutMarkers(scene, level); setFlash(0, 0);
+  startMusic(moodFor(UNI)); setIntensity(0.12); ui('riser');
 }
 function finishIntro(skipped) {
   if (S.state !== 'intro') return;
@@ -548,19 +552,19 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toast(toggleMute() ? 'Music off' : 'Music on', 800);
   if (e.code === 'KeyR') restart();
   if (DEV && e.code === 'KeyT') { themeOverride = THEMES[(THEMES.indexOf(themeOverride || level.theme) + 1) % THEMES.length]; restart(); }
-  if (DEV && e.code === 'KeyY') { twistOverride = TWIST_KEYS[(TWIST_KEYS.indexOf(twistOverride || twistForSeed(seed)) + 1) % TWIST_KEYS.length]; restart(); }
-  if (DEV && e.code === 'KeyU') { weaponOverride = WEAPON_KEYS[(WEAPON_KEYS.indexOf(weaponOverride || weaponForSeed(seed)) + 1) % WEAPON_KEYS.length]; restart(); }
+  if (DEV && e.code === 'KeyY') { twistOverride = TWIST_KEYS[(TWIST_KEYS.indexOf(twistOverride || UNI.twist) + 1) % TWIST_KEYS.length]; restart(); }
+  if (DEV && e.code === 'KeyU') { weaponOverride = WEAPON_KEYS[(WEAPON_KEYS.indexOf(weaponOverride || UNI.weapon) + 1) % WEAPON_KEYS.length]; restart(); }
   if (DEV && e.code === 'KeyN') { seed++; themeOverride = twistOverride = weaponOverride = null; restart(); }
 });
 addEventListener('keyup', (e) => { if (S) S.keys[e.code] = false; });
 document.addEventListener('pointerdown', () => { audioOn = true; resumeAudio(); }, { capture: true });
 $('play').addEventListener('click', () => {
   if (!S || S.state !== 'title') return; audioOn = true; resumeAudio(); ui('click');
-  const u = universeFor(level.theme);
+  const u = UNI;
   // A locked pointer swallows clicks on the briefing buttons, so lock on the user action that ends the briefing instead.
   openBriefing(u, () => { lockPointer(); startIntro(); });
 });
-$('bMeet').addEventListener('click', () => { if (!S || S.state !== 'title') return; audioOn = true; resumeAudio(); ui('click'); openBriefing(universeFor(level.theme), () => { S.state = 'title'; $('menu').classList.remove('hidden'); }); });
+$('bMeet').addEventListener('click', () => { if (!S || S.state !== 'title') return; audioOn = true; resumeAudio(); ui('click'); openBriefing(UNI, () => { S.state = 'title'; $('menu').classList.remove('hidden'); }); });
 $('bNext').addEventListener('click', () => { ui('click'); briefing.next(); });
 $('bBack').addEventListener('click', () => { ui('click'); briefing.back(); });
 $('bSkip').addEventListener('click', () => { ui('click'); briefing.finish(); });

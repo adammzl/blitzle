@@ -1,4 +1,4 @@
-// Briefing copy and stat bars for the three hostile behaviours. Universes re-skin names/taglines (universes.js).
+// Briefing copy and stat bars for the three hostile behaviours. Universes re-skin names/taglines.
 import { ENEMY_TYPES } from './enemy-types.js';
 
 export const HOSTILES = {

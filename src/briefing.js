@@ -21,17 +21,23 @@ export function createBriefing(renderer) {
   const trim = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.025, 8, 60), new THREE.MeshBasicMaterial({ color: 0x38e0c8 }));
   trim.rotation.x = Math.PI / 2; trim.position.y = 0.01; scene.add(trim);
 
-  const models = {};
+  let models = {}, modelsSig = '';
+  // (re)build the three hostile models for the universe's kits; old ones are removed and disposed
+  function setModels(uni) {
+    const sig = uni.look + JSON.stringify(uni.hostiles); if (sig === modelsSig) return;
+    for (const m of Object.values(models)) { scene.remove(m.mesh); m.mesh.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
+    models = {}; modelsSig = sig;
   for (const t of TYPES) {
-    const e = makeEnemy(t); e.ui.visible = false; e.alert.visible = false; e.nameTag.visible = false;
+    const e = makeEnemy(t, { look: uni.look, ...uni.hostiles[t] }); e.ui.visible = false; e.alert.visible = false; e.nameTag.visible = false;
     if (t === 'rusher') { e.arm.rotation.x = -2.2; e.armL.rotation.x = -0.4; } else if (t === 'sniper') { e.arm.rotation.x = -1.15; e.armL.rotation.x = -1.1; e.armL.rotation.z = 0.3; } else { e.arm.rotation.x = -1.2; e.armL.rotation.x = 0.1; }
     e.mesh.visible = false; scene.add(e.mesh); models[t] = e;
+  }
   }
 
   const api = {
     active: false, idx: 0, universe: null, onDone: null, t0: 0,
     open(universe, onDone) {
-      api.active = true; api.universe = universe; api.onDone = onDone; api.idx = 0; api.t0 = performance.now();
+      setModels(universe); api.active = true; api.universe = universe; api.onDone = onDone; api.idx = 0; api.t0 = performance.now();
       $('hbrief').classList.remove('hidden'); show();
     },
     next() { if (!api.active) return; if (api.idx < TYPES.length - 1) { api.idx++; show(); } else api.finish(); },
