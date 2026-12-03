@@ -39,6 +39,12 @@ export const THEME_DEFS = {
     lamp: 'torch', lampColor: 0xffc880, lampPower: 16, dust: { color: 0xf0d8a0, size: 0.07, opacity: 0.7 },
     exitColor: 0x4a3a28, exitOpen: 0x2cff90, sky: ['#6a9ad0', '#b8d4e8', '#f4ecd0'], outline: 0x2a1c10,
   },
+  orbital: {
+    label: 'HELIOS RING', wallH: 5.0, ceiling: null, bg: 0x04060e, fog: [0x060a18, 0.030], exposure: 1.5,
+    ambient: [0x30406a, 1.6], hemi: [0x5a80c8, 0x101424, 0.7], moon: [0x80b8ff, 1.2, [-8, 14, 6]],
+    lamp: 'street', lampColor: 0x80f0ff, lampPower: 30, dust: { color: 0x9fd0ff, size: 0.05, opacity: 0.55, glow: true },
+    exitColor: 0x20283a, exitOpen: 0x2cff90, sky: ['#02040a', '#0a1430', '#1c3a6a'],
+  },
   forest: {
     label: 'MOONLIT FOREST', wallH: 5.6, ceiling: null, bg: 0x04100c, fog: [0x061410, 0.040], exposure: 1.5,
     ambient: [0x284038, 1.6], hemi: [0x5a8a78, 0x101810, 0.7], moon: [0x9ac8e8, 1.2, [-6, 12, -4]],
@@ -74,6 +80,9 @@ export function buildWorld(level, scene, params) {
   } else if (level.theme === 'city') {
     S.wall = TX.facade(256, T.wallColor ?? 0x4a5058, 31);
     S.floor = TX.ground(256, T.floorColor ?? 0x2a2c30, 32, { cracks: true, lines: true });
+  } else if (level.theme === 'orbital') { // riveted hull panels, deck plating
+    S.wall = TX.tiles(256, T.wallColor ?? 0x5a6a82, 0x141a28, 71, 2);
+    S.floor = TX.tiles(256, T.floorColor ?? 0x3a4256, 0x0a0c14, 72, 4);
   } else if (level.theme === 'desert') { // sun-bleached sandstone blocks, rippled sand
     S.wall = TX.bricks(256, T.wallColor ?? 0xd8c090, 0x8a6a40, 61, 6);
     S.floor = TX.ground(256, T.floorColor ?? 0xe0c88c, 62, { cracks: true });
@@ -108,7 +117,7 @@ export function buildWorld(level, scene, params) {
 
   // ---------- walls, lintels, trim ----------
   const H = T.wallH;
-  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : level.theme === 'frozen' ? 0x3a4654 : level.theme === 'desert' ? 0x5a4630 : 0x201a16, roughness: 0.9 });
+  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : level.theme === 'frozen' ? 0x3a4654 : level.theme === 'desert' ? 0x5a4630 : level.theme === 'orbital' ? 0x1c2a3c : 0x201a16, roughness: 0.9 });
   for (const w of level.walls) {
     solids.push(box(w.x, H / 2, w.z, w.w, H, w.d, wallMat(Math.max(w.w, w.d), H)));
     if (level.theme !== 'forest') box(w.x, 0.14, w.z, w.w + 0.12, 0.28, w.d + 0.12, trim); // baseboard
@@ -128,6 +137,7 @@ export function buildWorld(level, scene, params) {
     ? new THREE.MeshStandardMaterial({ color: 0x4a78b0, roughness: 0.5, metalness: 0.45 })
     : level.theme === 'frozen' ? new THREE.MeshStandardMaterial({ color: 0xd0642a, roughness: 0.55, metalness: 0.5 })
     : level.theme === 'desert' ? new THREE.MeshStandardMaterial({ color: 0xb86a3a, roughness: 0.9, metalness: 0.05 })
+    : level.theme === 'orbital' ? new THREE.MeshStandardMaterial({ color: 0x2a8ab0, roughness: 0.4, metalness: 0.7, emissive: 0x0a3a50, emissiveIntensity: 0.6 })
     : new THREE.MeshStandardMaterial({ map: S.metal, roughness: 0.55, metalness: 0.7 });
   const dumpMat = new THREE.MeshStandardMaterial({ color: 0x3f8a64, roughness: 0.6, metalness: 0.3 });
   const bushMat = new THREE.MeshStandardMaterial({ map: S.wall.map, bumpMap: S.wall.bump, bumpScale: 2, roughness: 1, color: 0x6ab070, flatShading: true });
@@ -428,6 +438,18 @@ function addScenery(g, level, T, rng) {
         const m = add(new THREE.Mesh(new THREE.ConeGeometry(4 + rng() * 3, h, 7), mat));
         const [x, z] = ring(r, a); m.position.set(x, h / 2 - 1, z);
       }
+    }
+  } else if (level.theme === 'orbital') {
+    halo('rgba(190,225,255,1)', 60, 0.9, 0.5);
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 16), gradMat('#3a78d0', '#0a1c48')); // a huge planet below the horizon
+    earth.position.set(cx - 60, -120, cz - 330); earth.scale.set(1.3, 1, 1.3); add(earth);
+    const atmo = new THREE.Mesh(new THREE.SphereGeometry(197, 24, 16), new THREE.MeshBasicMaterial({ color: 0x60b8ff, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide }));
+    atmo.position.copy(earth.position); atmo.scale.copy(earth.scale); add(atmo);
+    const hullM = gradMat('#6a7a92', '#1c2438');
+    for (let i = 0; i < 14; i++) { // far station spars, solar wings and modules
+      const a = rng() * Math.PI * 2, r = 100 + rng() * 140, [x, z] = ring(r, a);
+      if (i % 3 === 0) { const w = 36 + rng() * 24; const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, 14), new THREE.MeshBasicMaterial({ color: 0x1a3a7a, fog: false }))); m.position.set(x, 14 + rng() * 30, z); m.rotation.y = rng() * 3; }
+      else { const h = 30 + rng() * 40; const m = add(new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, h, 8), hullM)); m.position.set(x, h / 2, z); m.rotation.z = i % 2 ? 0 : Math.PI / 2; if (m.rotation.z) m.position.y = 10 + rng() * 40; }
     }
   } else if (level.theme === 'desert') {
     halo('rgba(255,252,240,1)', 90, 0.5, 0.95); // high, white-hot noon sun
