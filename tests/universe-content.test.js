@@ -41,14 +41,15 @@ describe('universe calendar content', () => {
     for (const k of Object.keys(WEAPONS)) expect(wp[k] || 0, k).toBeGreaterThanOrEqual(6);
     for (const u of UNIVERSES) { expect(TWISTS[u.twist]).toBeTruthy(); expect(WEAPONS[u.weapon]).toBeTruthy(); }
   });
-  it('every look appears at least 12 times', () => { const c = count((u) => u.look); for (const l of LOOK_KEYS.filter((k) => k !== 'orbital')) expect(c[l], l) /* orbital days arrive in Task 4, which removes this filter */.toBeGreaterThanOrEqual(12); });
-  it('frozen and desert appear 12-18 times each, never twice in a row, with bear and scorpion rushers', () => {
-    for (const [look, id] of [['frozen', 'bear'], ['desert', 'scorpion']]) {
+  it('every look appears at least 12 times', () => { const c = count((u) => u.look); for (const l of LOOK_KEYS) expect(c[l], l).toBeGreaterThanOrEqual(12); });
+  it('frozen, desert and orbital appear 12-18 times each, never twice in a row, with bear, scorpion and jellyfish rushers', () => {
+    for (const [look, id] of [['frozen', 'bear'], ['desert', 'scorpion'], ['orbital', 'jellyfish']]) {
       const z = UNIVERSES.filter((u) => u.look === look); expect(z.length, look).toBeGreaterThanOrEqual(12); expect(z.length, look).toBeLessThanOrEqual(18);
       for (let i = 0; i < N; i++) expect(at(i).look === look && at(i + 1).look === look).toBe(false);
       for (const u of z) expect(u.hostiles.rusher.model).toBe(id);
       expect(CREATURES[id].role).toBe('rusher');
     }
+    for (const u of UNIVERSES.filter((x) => x.look === 'orbital')) { expect(u.hostiles.grunt.model).toMatch(/^(default|crew)$/); expect(u.hostiles.sniper.model).toMatch(/^(default|airlock)$/); }
     for (const u of UNIVERSES.filter((x) => x.look === 'desert')) { expect(u.hostiles.grunt.model).toMatch(/^(default|nomad)$/); expect(u.hostiles.sniper.model).toMatch(/^(default|dunewatch)$/); }
   });
   it('days 1-4 keep the original four worlds and hostiles', () => {
