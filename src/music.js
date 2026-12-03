@@ -1,21 +1,17 @@
 // Procedural soundtrack (Web Audio, no assets). One mood per theme; intensity rises when enemies are
 // alerted and in the final 10 s. A look-ahead scheduler plays a 16-step pattern over a 4-chord loop.
 import { getAudio } from './audio.js';
+import { moodFor } from './universe-data.js';
 
-const MOODS = {
-  bunker: { bpm: 92,  root: 45, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 3, 4], lead: 'triangle', bright: 900,  drums: 1.0, swing: 0 },
-  ruins:  { bpm: 86,  root: 50, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 6], lead: 'triangle', bright: 1100, drums: 0.8, swing: 0.1 },
-  city:   { bpm: 108, root: 52, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 2, 6], lead: 'sawtooth', bright: 1700, drums: 1.2, swing: 0 },
-  forest: { bpm: 78,  root: 48, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 5, 4], lead: 'sine',     bright: 1300, drums: 0.45, swing: 0.12 },
-};
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 let state = null, muted = false;
 
-export function startMusic(theme) {
+// mood: a resolved mood object, or a look key string
+export function startMusic(moodOrLook) {
   stopMusic();
   const { ctx, master } = getAudio();
-  const mood = MOODS[theme] || MOODS.bunker;
+  const mood = typeof moodOrLook === 'object' && moodOrLook ? moodOrLook : moodFor({ look: moodOrLook });
   const bus = ctx.createGain(); bus.gain.value = muted ? 0 : 0.5;
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
   bus.connect(lp); lp.connect(master);

@@ -54,3 +54,18 @@ export const UNIVERSES = Array.from({ length: 12 }, (_, i) => {
   return { world: `${LEGACY[look].world} ${i < 4 ? '' : '/' + (i + 1)}`.trim(), look, variant: 'base', planet: { ...LEGACY[look].planet },
     hostiles: H(look), twist: TWIST_CYCLE[i % 6], weapon: WEAPON_CYCLE[(i * 3 + 1) % 4], music: {} };
 });
+
+// Music mood per look (moved from music.js unchanged). A universe may shift the key and set the tempo.
+export const LOOK_MOODS = {
+  bunker: { bpm: 92,  root: 45, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 3, 4], lead: 'triangle', bright: 900,  drums: 1.0, swing: 0 },
+  ruins:  { bpm: 86,  root: 50, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 6], lead: 'triangle', bright: 1100, drums: 0.8, swing: 0.1 },
+  city:   { bpm: 108, root: 52, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 2, 6], lead: 'sawtooth', bright: 1700, drums: 1.2, swing: 0 },
+  forest: { bpm: 78,  root: 48, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 3, 5, 4], lead: 'sine',     bright: 1300, drums: 0.45, swing: 0.12 },
+};
+export function moodFor(uni) {
+  const base = LOOK_MOODS[uni?.look] || LOOK_MOODS.bunker, m = uni?.music || {};
+  const out = { ...base };
+  if (Number.isFinite(m.key)) out.root = base.root + m.key;
+  if (Number.isFinite(m.bpm)) out.bpm = Math.max(60, Math.min(140, m.bpm));
+  return out;
+}

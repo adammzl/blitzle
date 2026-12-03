@@ -30,3 +30,19 @@ describe('variants', () => {
     expect(base.bg).toBe(1);
   });
 });
+
+import { LOOK_MOODS, moodFor } from '../src/universe-data.js';
+describe('music moods', () => {
+  it('no music tweaks returns the look mood unchanged', () => { expect(moodFor({ look: 'city', music: {} })).toEqual(LOOK_MOODS.city); });
+  it('key shifts the root in semitones', () => { expect(moodFor({ look: 'city', music: { key: 2 } }).root).toBe(LOOK_MOODS.city.root + 2); });
+  it('bpm replaces and is clamped to 60-140', () => {
+    expect(moodFor({ look: 'city', music: { bpm: 500 } }).bpm).toBe(140);
+    expect(moodFor({ look: 'city', music: { bpm: 10 } }).bpm).toBe(60);
+    expect(moodFor({ look: 'city', music: { bpm: 100 } }).bpm).toBe(100);
+  });
+  it('unknown look falls back to bunker and missing music is fine', () => {
+    expect(moodFor({ look: 'nope', music: {} })).toEqual(LOOK_MOODS.bunker);
+    expect(moodFor({ look: 'nope' })).toEqual(LOOK_MOODS.bunker);
+  });
+  it('does not mutate the look mood', () => { const r = LOOK_MOODS.forest.root; moodFor({ look: 'forest', music: { key: 5 } }); expect(LOOK_MOODS.forest.root).toBe(r); });
+});
