@@ -17,7 +17,7 @@ Fiction: Meridian, 2091. The Syndicate sells time; every kill steals seconds bac
    -> layout pass over the zone (green beam on the exit, teal ring at the start) -> crane down into first person.
    Space / Enter / Esc / click skip it; R restarts the run without it.
 4. Run (~75 s): kill hostiles, reach the exit. The exit is never locked.
-5. End screen: score breakdown, share card, retry, [Leaderboard button + rank line - NOT BUILT].
+5. End screen: score breakdown, share card, retry, Leaderboard button and a rank line (local backend only for now).
 6. Back to the menu.
 Guests can always play, with no account.
 
@@ -56,7 +56,7 @@ briefing.js, endscreen.js, universes.js, twists.js, main.js. Hosting (Part E): C
 
 ## 8. Roadmap
 A presentation pass (briefing, space intro, end screen, menu): DONE, menu and intro just reworked.
-B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 12 days): DONE | B2.2 Desert ruins (sand-scorpion creature, sun look, 12 days): DONE | B2.3 Orbital station (hovering jellyfish creature, dark station look, 13 days): DONE | C net adapter, local backend, leaderboard/profile screens | D Supabase SQL, edge functions, scoring module, setup README |
+B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 12 days): DONE | B2.2 Desert ruins (sand-scorpion creature, sun look, 12 days): DONE | B2.3 Orbital station (hovering jellyfish creature, dark station look, 13 days): DONE | C net adapter + local backend + leaderboard/profile screens: DONE (local only; only today's real zone ranks, dev-override and past-map runs never submit) | D Supabase SQL, edge functions, scoring module, setup README |
 E hosting | F replay verification + ghosts.
 
 ## 9. Known issues / open questions
