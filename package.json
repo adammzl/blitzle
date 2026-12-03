@@ -1,0 +1,17 @@
+{
+ "name": "daily-fps-spike5",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "dev": "vite",
+  "build": "vite build",
+  "test": "vitest run"
+ },
+ "dependencies": {
+  "three": "^0.170.0"
+ },
+ "devDependencies": {
+  "vite": "^5.4.0",
+  "vitest": "^2.1.9"
+ }
+}

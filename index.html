@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Daily FPS - spike 5</title>
+<style>*{box-sizing:border-box;margin:0}html,body{color:#d8cfc0;-webkit-user-select:none;user-select:none;background:#000;width:100%;height:100%;font-family:Segoe UI,Arial,sans-serif;overflow:hidden}canvas#game{width:100%;height:100%;display:block}#vig{pointer-events:none;background:radial-gradient(#0000 50%,#000000a6 100%);position:absolute;inset:0}#dmg{pointer-events:none;opacity:0;background:radial-gradient(#0000 40%,#b00 100%);transition:opacity .3s;position:absolute;inset:0}#hurt{pointer-events:none;opacity:0;width:0;height:0;transition:opacity .5s;position:absolute;top:50%;left:50%}#hurt i{background:radial-gradient(circle,#ff1e1ed9 0,#0000 70%);width:80px;height:80px;position:absolute;top:-200px;left:-40px}#cross{pointer-events:none;width:0;height:0;position:absolute;top:50%;left:50%}#cross i{background:#ebebe1d9;display:block;position:absolute}body.hit #cross i{background:#ff6a5a}body.head #cross i{background:#ffe030}#toast{letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 8px #000,0 0 3px #000;opacity:0;pointer-events:none;text-align:center;color:#f0d890;font-size:24px;transition:opacity .3s;position:absolute;top:30%;left:50%;transform:translate(-50%)}#timer{text-align:center;position:absolute;top:14px;left:50%;transform:translate(-50%)}#timer b{letter-spacing:4px;font-size:30px;font-weight:300;display:block}body.urgent #timer b{color:#ff4030;animation:.5s infinite alternate pulse}@keyframes pulse{0%{opacity:1}to{opacity:.45}}#enemies{letter-spacing:3px;text-transform:uppercase;font-size:14px;position:absolute;top:18px;left:18px}#enemies b{margin-left:6px;font-size:24px;font-weight:300}#score{letter-spacing:3px;text-transform:uppercase;text-align:right;font-size:14px;position:absolute;top:18px;right:18px}#score b{margin-left:6px;font-size:24px;font-weight:300}#status{height:0;position:absolute;bottom:0;left:0;right:0}#portrait{display:none}#hpwrap{width:230px;position:absolute;bottom:22px;left:22px}#hpnum{letter-spacing:3px;text-transform:uppercase;opacity:.8;font-size:12px}#hpbar{background:#ffffff1f;height:5px;margin-top:4px}#hpfill{background:#a8372c;width:100%;height:100%}#ammowrap{text-align:right;position:absolute;bottom:20px;right:26px}#ammonum{letter-spacing:2px;font-size:44px;font-weight:200;line-height:1}#ammomax{opacity:.55;margin-left:6px;font-size:16px}#acc{letter-spacing:3px;opacity:.7;text-transform:uppercase;margin-top:2px;font-size:12px}#ammobar{display:none}#wpn{width:46vh;height:30.6vh;image-rendering:pixelated;pointer-events:none;transform-origin:80% 100%;display:none;position:absolute;bottom:-2%;right:2%}#overlay{text-align:center;background:#000000c7;flex-direction:column;justify-content:center;align-items:center;line-height:1.5;display:flex;position:absolute;inset:0}#overlay h1{letter-spacing:6px;font-size:40px;font-weight:300}#overlay p{color:#9fb89a;letter-spacing:1px;font-size:15px}#overlay pre{color:#d8cfc0;text-align:left;margin:12px 0;font:16px Courier New,monospace}#styles{gap:14px;margin:10px 0;display:flex}#styles span{cursor:pointer;color:#8a8070;border:2px solid #4a4238;max-width:290px;padding:8px 16px;font-size:14px}#styles span.sel{color:#f0e0c0;background:#241c12;border-color:#d8b070}.hidden{display:none!important}#note{color:#6a6258;font-size:11px;position:absolute;bottom:6px;left:50%;transform:translate(-50%)}#wname{letter-spacing:3px;opacity:.7;text-transform:uppercase;margin-top:6px;font-size:11px}#steal{position:absolute;left:50%;top:48px;transform:translateX(-50%);font-size:22px;font-weight:600;letter-spacing:2px;color:#7dffb0;text-shadow:0 0 10px #000;opacity:0;pointer-events:none}#steal.pop{animation:stealpop 1.1s ease-out}@keyframes stealpop{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.25)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}#ghost{position:absolute;top:56px;left:18px;display:none;letter-spacing:3px;font-size:15px;font-weight:600;color:#9ff0ff;text-shadow:0 0 8px #000}#ghost.ahead{color:#7dffb0}#ghost.behind{color:#ff8a70}</style>
+  
+
+<style>
+:root{--or:#ff7a1a;--ordk:#a4430a;--tl:#38e0c8;--ink:#f4efe2;--bg:#0b0f14}
+.hl{font-family:Impact,Haettenschweiler,'Arial Narrow Bold','Arial Black',sans-serif;font-weight:400;text-transform:uppercase}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+/* ---------- loading ---------- */
+#loading{position:absolute;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 40%,#16222b 0%,#080b0f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#loading.fade{opacity:0;pointer-events:none}
+#loading .logo{font-size:min(15vw,150px);line-height:.88;letter-spacing:3px;color:var(--ink);text-align:center;text-shadow:0 6px 0 #000a}
+#loading .logo i{font-style:normal;color:var(--or)}
+#loading .sub{margin-top:14px;letter-spacing:6px;font-size:13px;color:#8fa4a0;text-transform:uppercase}
+#lbar{width:min(460px,70vw);height:8px;margin-top:38px;background:#ffffff18;border-radius:5px;overflow:hidden}
+#lbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--tl),var(--or));transition:width .25s}
+#lstat{margin-top:12px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#9bb}
+#ltip{position:absolute;bottom:7vh;font-size:14px;color:#c9c1b0;letter-spacing:1px;max-width:80vw;text-align:center;min-height:20px}
+#lzone{position:absolute;top:6vh;font-size:13px;letter-spacing:4px;color:var(--tl);text-transform:uppercase;opacity:0;transition:opacity .5s}
+#lzone.on{opacity:1}
+/* ---------- main menu ---------- */
+#menu{position:absolute;inset:0;z-index:20;pointer-events:none;background:linear-gradient(90deg,#05080cee 0%,#05080ccc 28%,#05080c00 62%),linear-gradient(0deg,#05080c88,#0000 30%)}
+#menu *{pointer-events:auto}
+#card{position:absolute;left:clamp(16px,4.5vw,70px);top:50%;transform:translateY(-50%);width:min(430px,92vw);color:var(--ink)}
+#menu .eyebrow{letter-spacing:5px;font-size:12px;color:var(--tl);text-transform:uppercase}
+#menu h1{font-size:min(14vh,104px);line-height:.86;letter-spacing:2px;margin:8px 0 12px;text-shadow:0 5px 0 #000a;font-weight:400}
+#menu h1 i{font-style:normal;color:var(--or)}
+#dayrow{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:3px}
+#dayrow button{width:30px;height:30px;border-radius:7px;background:#ffffff14;font-size:13px}
+#dayrow button:hover:not(:disabled){background:#ffffff30}
+#dayrow button:disabled{opacity:.25;cursor:default}
+#dayrow .badge{background:var(--tl);color:#04201c;font-weight:700;font-size:10px;padding:3px 7px;border-radius:5px;letter-spacing:2px}
+#dayrow .badge.past{background:#8a8070;color:#111}
+#drop{margin:8px 0 14px;font-size:12px;letter-spacing:3px;color:#a9b7b4}
+#drop b{color:var(--ink);font-weight:600}
+#brief{border-top:1px solid #ffffff22;margin-bottom:16px}
+#brief div{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff14;font-size:13px;align-items:baseline}
+#brief span{flex:0 0 78px;font-size:10px;letter-spacing:3px;color:#7f948f;text-transform:uppercase}
+#brief b{font-weight:600;letter-spacing:1px}
+#brief em{font-style:normal;color:#aab;font-size:12px;display:block;font-weight:400;letter-spacing:0}
+#play{display:block;width:100%;padding:15px 0 13px;background:var(--or);color:#1a0c02;font-size:34px;letter-spacing:5px;border-radius:12px;box-shadow:0 7px 0 var(--ordk),0 14px 30px #0008;transition:transform .08s,box-shadow .08s}
+#play:hover{filter:brightness(1.1)}
+#play:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ordk),0 6px 14px #0008}
+.row2{display:flex;gap:10px;margin-top:20px}
+.row2 button{flex:1;padding:10px 0;background:#ffffff14;border-radius:9px;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+.row2 button:hover{background:#ffffff2c}
+#keys{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11px;color:#9eaeab;letter-spacing:1px;align-items:center}
+.kc{display:inline-block;min-width:22px;padding:3px 6px;text-align:center;border:1px solid #ffffff44;border-bottom-width:3px;border-radius:5px;color:var(--ink);font-size:11px;margin-right:4px;background:#ffffff0c}
+#uni{position:absolute;right:clamp(16px,4vw,60px);top:84px;text-align:right;pointer-events:none;text-shadow:0 0 14px #000}#uni .hl{font-size:clamp(28px,4vw,56px);letter-spacing:4px;color:var(--ink);line-height:1}#uni .hl span{color:var(--or)}#uniW{letter-spacing:8px;font-size:clamp(11px,1.2vw,16px);color:#d8cfc0;margin-top:6px}
+#topbar{position:absolute;top:16px;right:18px;display:flex;gap:8px}
+#topbar button{background:#0c1218cc;border:1px solid #ffffff22;border-radius:999px;padding:8px 14px;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+#topbar button:hover{background:#1c2a36}
+#premise{position:absolute;right:clamp(16px,3vw,48px);bottom:5vh;width:min(360px,40vw);text-align:right;font-size:13px;line-height:1.5;color:#cfc8b8;text-shadow:0 2px 6px #000}
+#premise b{display:block;font-size:11px;letter-spacing:5px;color:var(--or);margin-bottom:6px}
+#how{position:absolute;inset:0;z-index:30;background:#05080ce8;display:flex;align-items:center;justify-content:center}
+#how .panel{width:min(620px,92vw);padding:28px 32px;background:#0e151c;border:1px solid #ffffff22;border-radius:14px;line-height:1.55;font-size:14px;color:#d7d1c3}
+#how h2{font-size:32px;letter-spacing:3px;margin-bottom:10px;color:var(--ink)}
+#how li{margin:6px 0 6px 18px}
+#how .x{margin-top:16px;padding:10px 24px;background:var(--or);color:#1a0c02;border-radius:9px;letter-spacing:3px;font-weight:700;font-size:12px}
+/* ---------- cinematic ---------- */
+#cine{position:absolute;inset:0;z-index:25;pointer-events:none;overflow:hidden}
+#cine .bar{position:absolute;left:0;right:0;height:13vh;background:#000;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+#cine .top{top:0;transform:translateY(-100%)}#cine .bot{bottom:0;transform:translateY(100%)}
+#cine.on .bar{transform:none}
+#cap{position:absolute;left:0;right:0;bottom:19vh;text-align:center;color:var(--ink);text-shadow:0 3px 14px #000}
+#cap .l1{font-size:min(7vw,64px);letter-spacing:6px;animation:capin .9s ease-out both}
+#cap .l2{margin-top:8px;font-size:min(2.2vw,17px);letter-spacing:3px;color:#d5ddd9;animation:capin 1.1s .15s ease-out both}
+#cap .z{color:var(--or)}
+@keyframes capin{from{opacity:0;transform:translateY(10px);letter-spacing:12px}to{opacity:1;transform:none}}
+#skip{position:absolute;right:20px;bottom:calc(13vh + 12px);font-size:11px;letter-spacing:3px;color:#ffffff99}
+#goflash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(22vw,220px);letter-spacing:10px;color:#fff;opacity:0;text-shadow:0 0 40px var(--or)}
+#goflash.pop{animation:goflash .8s ease-out}
+@keyframes goflash{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92)}}
+body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #status,body.pre #ghost,body.pre #toast{display:none}
+#overlay{z-index:35}
+#overlay #obtn{display:inline-block;background:var(--or);color:#16100a;border-radius:999px;padding:11px 36px;letter-spacing:4px;font-weight:700;font-size:14px;margin-top:6px;cursor:pointer}#overlay pre{font:14px/1.7 'Segoe UI',Arial,sans-serif;text-align:center;color:#c9c0b0;letter-spacing:1px}#overlay #osub{white-space:pre-line;color:#d8cfc0;margin-bottom:6px}
+#oextra{display:flex;gap:10px;margin-top:20px}#oextra button{background:#0c1218cc;border:1px solid #ffffff33;border-radius:999px;padding:10px 20px;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#d8cfc0}#oextra button:hover{background:#1c2a36}
+#flash{position:absolute;inset:0;z-index:40;background:#fff;opacity:0;pointer-events:none}
+</style>
+<style>
+#hbrief{position:absolute;inset:0;z-index:22;background:linear-gradient(90deg,#05080cf2 0%,#05080ccc 34%,#05080c00 62%);color:var(--ink)}
+#hbrief .col{position:absolute;left:clamp(16px,4.5vw,70px);top:50%;transform:translateY(-50%);width:min(470px,92vw)}
+#bStep{font-size:12px;letter-spacing:5px;color:var(--tl);text-transform:uppercase}
+#bRole{margin-top:14px;font-size:12px;letter-spacing:4px;color:#9aa9a6}
+#bName{font-size:min(10vh,74px);line-height:.95;margin:4px 0 8px;letter-spacing:2px}
+#bTag{font-size:15px;color:#cfc8b8;font-style:italic;margin-bottom:16px}
+#bBeh{font-size:14px;line-height:1.55;color:#d7d1c3}
+#bCounterBox{margin:16px 0;padding:12px 14px;border-left:3px solid var(--or);background:#ffffff0d;font-size:13px;line-height:1.5}
+#bCounterBox span{display:block;font-size:10px;letter-spacing:4px;color:var(--or);margin-bottom:4px}
+.stat{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:10px;letter-spacing:3px;color:#8fa4a0}
+.stat i{flex:0 0 58px;font-style:normal}.stat div{flex:1;height:6px;background:#ffffff1c;border-radius:4px;overflow:hidden}.stat b{display:block;height:100%;background:linear-gradient(90deg,var(--tl),var(--or));transition:width .4s}
+#bBtns{display:flex;gap:10px;margin-top:22px;align-items:center}
+#bBtns button{padding:11px 22px;border-radius:9px;background:#ffffff14;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+#bBtns button:hover{background:#ffffff2c}
+#bBtns #bNext{background:var(--or);color:#1a0c02;font-weight:700;box-shadow:0 5px 0 var(--ordk)}
+#bBtns #bSkip{margin-left:auto;background:none;color:#9aa9a6}
+</style>
+<style>
+#end{position:absolute;inset:0;z-index:36;background:radial-gradient(ellipse at 50% 45%,#0b1218a8,#03060ae6);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#end .ecard{width:min(560px,94vw);text-align:center}
+#eKind{font-size:min(14vh,92px);line-height:.95;letter-spacing:4px}
+#eKind.ok{color:#7dffb0}#eKind.bad{color:#ff6a55}
+#eBanner{height:24px;margin-top:4px;font-size:13px;letter-spacing:7px;color:var(--or);font-weight:700}
+#eWorld{font-size:11px;letter-spacing:5px;color:var(--tl);margin-top:2px}
+#eScore{font-size:min(11vh,76px);font-weight:200;letter-spacing:2px;margin:10px 0 2px}
+#eScoreL{font-size:10px;letter-spacing:6px;color:#8fa4a0}
+#eRows{margin:18px 0 12px;text-align:left}
+.erow{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:11px;letter-spacing:3px;color:#9bb}
+.erow span{flex:0 0 84px}.erow div{flex:1;height:7px;background:#ffffff1a;border-radius:4px;overflow:hidden}
+.erow b{display:block;height:100%;background:linear-gradient(90deg,var(--tl),var(--or));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.erow em{flex:0 0 130px;text-align:right;font-style:normal;color:var(--ink);letter-spacing:1px;font-size:12px}
+#eMeta{font-size:11px;letter-spacing:2px;color:#a9b7b4;min-height:16px}
+.ebtns{display:flex;gap:10px;margin-top:22px;justify-content:center}
+.ebtns button{padding:13px 26px;border-radius:10px;background:#ffffff14;font-size:13px;letter-spacing:4px;text-transform:uppercase}
+.ebtns button:hover{background:#ffffff2c}
+.ebtns #eRetry{background:var(--or);color:#1a0c02;font-weight:700;box-shadow:0 6px 0 var(--ordk)}
+#eHint{margin-top:16px;font-size:10px;letter-spacing:4px;color:#6f817e}
+@media (max-height:620px){#eKind{font-size:52px}#eScore{font-size:44px}#eRows{margin:8px 0}.ebtns{margin-top:12px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="wpn"></canvas>
+<div id="vig"></div><div id="dmg"></div><div id="hurt"><i></i></div>
+<div id="timer"><b id="tv">0:00.0</b><span id="steal"></span></div>
+<div id="ghost"></div><div id="enemies">Enemies<b id="ev">0</b></div>
+<div id="score">Score<b id="sv">--</b></div>
+<div id="cross"><i style="left:-1px;top:-14px;width:2px;height:8px"></i><i style="left:-1px;top:6px;width:2px;height:8px"></i><i style="left:-14px;top:-1px;width:8px;height:2px"></i><i style="left:6px;top:-1px;width:8px;height:2px"></i></div>
+<div id="status">
+  <canvas id="portrait" width="32" height="32"></canvas>
+  <div id="hpwrap"><div id="hpnum"><span id="hpn">100</span></div><div id="hpbar"><div id="hpfill"></div></div></div>
+  <div id="ammowrap"><div><span id="ammonum">40</span><span id="ammomax">/ 40</span></div><div id="ammobar"><div id="ammofill"></div></div><div id="wname"></div><div id="acc">ACC <span id="av">--</span></div></div>
+</div>
+<div id="toast"></div>
+<div id="overlay" class="hidden"><h1 id="otitle">DAILY FPS</h1>
+<p id="osub"></p>
+<pre id="otext"></pre>
+<p id="obtn">CLICK TO START</p>
+<div id="oextra" class="hidden"><button id="oRestart">Restart</button><button id="oMusic">Music: on</button><button id="oMenu">Main menu</button></div></div>
+
+<div id="menu" class="hidden">
+  <div id="uni"><div class="hl">UNIVERSE <span id="uniN">1</span></div><div id="uniW">--</div></div>
+  <div id="topbar"><button id="bMusic">Music: on</button><button id="bHow2">How to play</button></div>
+  <div id="card">
+    <div class="eyebrow">Contract #<span id="mNo">1</span></div>
+    <h1 class="hl">Daily<br><i>FPS</i></h1>
+    <div id="dayrow"><button id="dPrev" title="Previous day">&#9664;</button><span id="mDate">--</span><button id="dNext" title="Next day">&#9654;</button><span class="badge" id="mBadge">TODAY</span></div>
+    <div id="drop">NEW ZONE IN <b id="mDrop">--</b></div>
+    <div id="brief">
+      <div><span>Zone</span><b id="bZone">--<em id="bZoneL"></em></b></div>
+      <div><span>Twist</span><b id="bTwist">--<em id="bTwistL"></em></b></div>
+      <div><span>Weapon</span><b id="bWeap">--<em id="bWeapL"></em></b></div>
+      <div><span>Hostiles</span><b id="bHost">--</b></div>
+      <div><span>Best</span><b id="bBest">--</b></div>
+    </div>
+    <button id="play" class="hl">Play</button>
+    <div class="row2"><button id="bMeet">Meet the hostiles</button></div>
+    <div class="row2" style="margin-top:10px"><button id="bHow">How to play</button><button id="bGhost">Ghost: on</button></div>
+    <div id="keys"><span><i class="kc">W</i><i class="kc">A</i><i class="kc">S</i><i class="kc">D</i>move</span><span><i class="kc">MOUSE</i>aim</span><span><i class="kc">CLICK</i>shoot</span><span><i class="kc">R</i>restart</span><span><i class="kc">G</i>ghost</span></div>
+  </div>
+  <div id="premise"><b>MERIDIAN &middot; 2091</b>The Syndicate learned to sell time. Every dawn the Clock posts one zone, the same for every runner on Earth. Its hostiles carry stolen seconds. Take them back.</div>
+  <div id="how" class="hidden"><div class="panel"><h2 class="hl">How to play</h2><ul>
+    <li><b>Reach the green gate.</b> The exit is never locked: speed is a choice.</li>
+    <li><b>Kills steal time.</b> +2 s, headshot +4 s, chains add +1 each (up to +30 s total).</li>
+    <li><b>Headshot = instant kill.</b> Gunshots alert enemies within about 15 m; one alert wakes its neighbours.</li>
+    <li><b>Score</b> = time, health, accuracy and ammo, scaled by how many hostiles you dropped. Weights change with the daily twist.</li>
+    <li><b>Ghost.</b> Your best clear of a given day is replayed as a cyan runner. Beat it.</li>
+    <li>R restart &middot; G ghost &middot; M music &middot; Q main menu &middot; Esc pause</li></ul>
+    <button class="x" id="howX">GOT IT</button></div></div>
+</div>
+<div id="hbrief" class="hidden"><div class="col">
+  <div id="bStep"></div><div id="bRole"></div><div id="bName" class="hl"></div><div id="bTag"></div><div id="bBeh"></div>
+  <div id="bCounterBox"><span>HOW TO BEAT IT</span><div id="bCounter"></div></div>
+  <div class="stat"><i>HEALTH</i><div><b id="sHp"></b></div></div><div class="stat"><i>RANGE</i><div><b id="sRange"></b></div></div><div class="stat"><i>SPEED</i><div><b id="sSpeed"></b></div></div>
+  <div id="bBtns"><button id="bBack">Back</button><button id="bNext">Next</button><button id="bSkip">Skip</button></div>
+</div></div>
+<div id="cine" class="hidden"><div class="bar top"></div><div class="bar bot"></div><div id="cap"></div><div id="skip">SPACE &middot; SKIP</div><div id="goflash" class="hl">GO</div></div>
+<div id="end" class="hidden"><div class="ecard">
+  <div id="eWorld"></div><div id="eKind" class="hl"></div><div id="eBanner"></div>
+  <div id="eScore">0</div><div id="eScoreL">SCORE</div>
+  <div id="eRows"></div><div id="eMeta"></div>
+  <div class="ebtns"><button id="eRetry">Retry</button><button id="eMenu">Menu</button><button id="eShare">Share</button></div>
+  <div id="eHint">R RETRY  -  Q MENU</div>
+</div></div>
+<div id="flash"></div>
+<div id="loading">
+  <div id="lzone"></div>
+  <div class="logo hl">Daily<br><i>FPS</i></div>
+  <div class="sub">One zone &middot; every day &middot; same for everyone</div>
+  <div id="lbar"><b></b></div><div id="lstat">Starting</div>
+  <div id="ltip"></div>
+</div>
+<div id="note">preview build</div>
+<script src="./trap.js"></script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
