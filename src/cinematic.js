@@ -27,7 +27,8 @@ export function buildStage(scene, level, uni = null) {
     const e = makeEnemy(type, uni ? { look: uni.look, ...uni.hostiles[type] } : undefined);
     e.mesh.position.set(sx + dx, 0, sz + dz); e.mesh.rotation.y = 0.15 - dx * 0.06;
     e.ui.visible = false; e.alert.visible = false; e.nameTag.scale.set(1.5, 0.375, 1); e.nameTag.position.y = 2.2;
-    if (type === 'rusher') { e.arm.rotation.x = -2.3; e.armL.rotation.x = -0.4; }
+    if (e.animate) { /* creature: posed by animate in update() */ }
+    else if (type === 'rusher') { e.arm.rotation.x = -2.3; e.armL.rotation.x = -0.4; }
     else if (type === 'sniper') { e.arm.rotation.x = -1.2; e.armL.rotation.x = -1.15; e.armL.rotation.z = 0.3; }
     else { e.arm.rotation.x = -1.3; e.armL.rotation.x = 0.15; }
     g.add(e.mesh); roster.push({ e, type, dx, ph: Math.random() * 6 });
@@ -46,7 +47,9 @@ export function buildStage(scene, level, uni = null) {
       op.torso.rotation.x = br * 0.012; op.headG.rotation.y = Math.sin(t * 0.5) * 0.18; op.headG.rotation.x = Math.sin(t * 0.37) * 0.04;
       op.arm.rotation.x = -1.35 + br * 0.015;
       for (const r of roster) {
-        const e = r.e; e.torsoG.rotation.x = Math.sin(t * 1.4 + r.ph) * 0.015 + (r.type === 'rusher' ? 0.2 : 0); e.headG.rotation.y = Math.sin(t * 0.6 + r.ph) * 0.2;
+        const e = r.e;
+        if (e.animate) { e.animate({ moving: false, aware: true, raise: 0.1 + Math.sin(t * 1.2 + r.ph) * 0.05, swing: 0, kick: 0, bob: t, phase: r.ph }, 0, t * 1000); continue; }
+        e.torsoG.rotation.x = Math.sin(t * 1.4 + r.ph) * 0.015 + (r.type === 'rusher' ? 0.2 : 0); e.headG.rotation.y = Math.sin(t * 0.6 + r.ph) * 0.2;
         if (r.type === 'rusher') e.arm.rotation.x = -2.3 + Math.sin(t * 2 + r.ph) * 0.12;
         e.flash.visible = false;
       }

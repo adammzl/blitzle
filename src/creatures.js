@@ -12,7 +12,7 @@ const REAR = 0.9; // max rear-up angle (radians) of the front half; keeps the he
 // The mutated white bear (rusher). Quadruped: four leg pivots, front legs double as forepaws (arm = right, armL = left).
 export function buildBear() {
   const root = new THREE.Group(), body = [], head = [];
-  const fur = std(0xe8eef2), plate = std(0x8c8f93), vein = std(0x6a7a8a), bone = std(0xd8d2c0), dark = std(0x2a2e34);
+  const fur = std(0xe8eef2), plate = std(0x5e6268), vein = std(0x55687c), bone = std(0xd8d2c0), dark = std(0x2a2e34);
   const eyeM = glow(0x9ad8ff, 1.4), jawGlow = glow(0x9ad8ff, 0.7);
   const put = (geo, mat, x, y, z, parent, list, hull = 0, rot = null, scale = null) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); if (scale) m.scale.set(...scale); parent.add(m);
@@ -22,15 +22,15 @@ export function buildBear() {
 
   // torso pivots at the hips so the front half can rear up
   const torso = new THREE.Group(); torso.position.set(0, 0.82, -0.5); root.add(torso);
-  put(new THREE.IcosahedronGeometry(0.5, 1), fur, 0, 0.05, 0.5, torso, body, 1.05, null, [0.9, 0.78, 1.3]);       // barrel
-  put(new THREE.IcosahedronGeometry(0.36, 1), fur, 0, 0.2, 0.85, torso, body, 1.05, null, [1.0, 0.85, 0.9]);      // shoulder hump
-  for (let i = 0; i < 3; i++) put(new THREE.BoxGeometry(0.3 - i * 0.04, 0.05, 0.22), plate, (i - 1) * 0.12, 0.44 - Math.abs(i - 1) * 0.04, 0.45 + i * 0.28, torso, body, 0, [0.1, i * 0.3, (i - 1) * 0.25]); // fur plates
+  put(new THREE.IcosahedronGeometry(0.5, 1), fur, 0, 0.05, 0.5, torso, body, 1.05, null, [1.08, 0.82, 1.35]);      // barrel
+  put(new THREE.IcosahedronGeometry(0.36, 1), fur, 0, 0.2, 0.85, torso, body, 1.05, null, [1.15, 0.9, 0.95]);     // shoulder hump
+  for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.36 - i * 0.03, 0.06, 0.26), plate, (i % 2 ? 1 : -1) * 0.14, 0.4 - (i % 2) * 0.05, 0.3 + i * 0.26, torso, body, 0, [0.1, i * 0.3, (i - 1) * 0.25]); // fur plates
   for (let i = 0; i < 6; i++) put(new THREE.ConeGeometry(0.05, 0.16 + (i % 2) * 0.06, 5), bone, ((i % 2) - 0.5) * 0.12, 0.42 + (i === 2 || i === 3 ? 0.02 : 0), 0.05 + i * 0.2, torso, body); // spine spurs
   put(new THREE.IcosahedronGeometry(0.2, 0), fur, 0, 0.0, -0.18, torso, body, 0, null, [1, 1, 0.9]);               // rump/tail stub
 
   // head: oversized skull, snout, hinged-looking jaw with teeth, glowing eyes
   const headG = new THREE.Group(); headG.position.set(0, 0.22, 1.5); torso.add(headG);
-  put(new THREE.IcosahedronGeometry(0.3, 1), fur, 0, 0, 0, headG, head, 1.06, null, [1.0, 0.92, 1.05]);
+  put(new THREE.IcosahedronGeometry(0.34, 1), fur, 0, 0, 0, headG, head, 1.06, null, [1.0, 0.92, 1.05]);
   put(new THREE.BoxGeometry(0.28, 0.2, 0.34), fur, 0, -0.07, 0.3, headG, head, 1.06);
   put(new THREE.BoxGeometry(0.3, 0.1, 0.36), vein, 0, -0.2, 0.26, headG, head);                                  // jaw
   for (const s of [-1, 1]) {
@@ -46,7 +46,7 @@ export function buildBear() {
   // legs: [front-left, front-right, back-left, back-right]; fronts hang from the torso so they rise with it
   const mkLeg = (parent, x, y, z, swollen = false) => {
     const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
-    const k = swollen ? 1.35 : 1;
+    const k = swollen ? 1.55 : 1.18;
     put(new THREE.CylinderGeometry(0.13 * k, 0.1 * k, 0.72, 7), fur, 0, -0.36, 0, g, body, 1.06);
     put(new THREE.BoxGeometry(0.22 * k, 0.1, 0.32 * k), swollen ? vein : fur, 0, -0.76, 0.05, g, body);
     for (let c = -1; c <= 1; c++) put(new THREE.ConeGeometry(0.02, 0.1, 4), bone, c * 0.06 * k, -0.78, 0.22 * k, g, body, 0, [HALFPI, 0, 0]);

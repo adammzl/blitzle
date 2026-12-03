@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildHuman } from './characters.js';
-import { getKit } from './hostile-models.js';
+import { getModel } from './hostile-models.js';
+import { buildBear } from './creatures.js';
+
+const CREATURE_BUILDERS = { bear: buildBear };
 import { ENEMY_TYPES } from './enemy-types.js';
 
 export { ENEMY_TYPES };
@@ -49,18 +52,21 @@ function hpBar(y, alertY) {
 // model (optional) = { look, model, extras, tint }: the day's body kit; absent = today's default look
 export function makeEnemy(type, model) {
   const T = ENEMY_TYPES[type], L = LOOK[type];
-  const H = model ? buildHuman(type, T.weapon, getKit(model.look, type, model.model), model.extras, model.tint) : buildHuman(type, T.weapon);
+  const M = model ? getModel(model.look, type, model.model) : null;
+  const H = M?.kind === 'creature' ? CREATURE_BUILDERS[M.id]() : M ? buildHuman(type, T.weapon, M.kit, model.extras, model.tint) : buildHuman(type, T.weapon);
+  const big = M?.kind === 'creature'; // creatures get a larger floor ring and raised UI anchors
   const root = H.root, { body, head, torso: torsoG, headG, legs, armL, arm, flash, muzzle } = H;
 
   // glowing ring on the floor: visible from across a room, colour-coded by type
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: ringTex(L.ring), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.5 : 1.7, big ? 2.5 : 1.7), new THREE.MeshBasicMaterial({ map: ringTex(L.ring), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
 
   const bar = hpBar(2.3, 2.85); root.add(bar.ui, bar.alert);
+  const uiLift = big ? 0.55 : 0; bar.ui.position.y += uiLift; bar.alert.position.y += uiLift;
   const bright = L.ring.map((v) => Math.min(255, v + 40));
   const nameTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(type, bright), transparent: true, depthWrite: false, fog: false }));
   nameTag.position.y = 2.05; nameTag.renderOrder = 9; root.add(nameTag);
-  return { T, mesh: root, bodyMeshes: body, headMeshes: head, torsoG, headG, legs, armL, arm, flash, muzzle, ...bar, nameTag, walkPhase: 0 };
+  return { T, mesh: root, bodyMeshes: body, headMeshes: head, torsoG, headG, legs, armL, arm, flash, muzzle, ...bar, nameTag, walkPhase: 0, animate: H.animate || null, uiLift };
 }
 
 export function updateEnemy(e, dt, ms, camera) {
@@ -70,7 +76,7 @@ export function updateEnemy(e, dt, ms, camera) {
   const dcam = Math.hypot(camera.position.x - e.mesh.position.x, camera.position.z - e.mesh.position.z);
   const ns = Math.min(1.7, Math.max(0.85, dcam * 0.085));
   e.nameTag.scale.set(ns * 1.0, ns * 0.25, 1);
-  e.nameTag.position.y = 2.0 + ns * 0.12;
+  e.nameTag.position.y = 2.0 + ns * 0.12 + (e.uiLift || 0);
   // hp bar / alert icon face the camera
   e.ui.rotation.set(0, Math.atan2(camera.position.x - e.mesh.position.x, camera.position.z - e.mesh.position.z) - e.face, 0);
   const f = Math.min(1, Math.max(0.001, e.hp / T.hp));
@@ -82,6 +88,8 @@ export function updateEnemy(e, dt, ms, camera) {
 
   if (e.moving) e.walkPhase += dt * (T.melee ? 11 : 6);
   const a = e.moving ? Math.sin(e.walkPhase) * 0.7 : 0;
+  if (e.animate) e.animate(e, dt, ms);
+  else {
   e.legs[0].rotation.x = a; e.legs[1].rotation.x = -a;
   e.mesh.position.y = e.moving ? Math.abs(Math.sin(e.walkPhase)) * 0.05 : Math.sin(e.bob) * 0.012;
   if (T.weapon === 'club') { e.arm.rotation.x = -0.45 - e.raise * 2.4 + e.swing * 2; e.armL.rotation.x = 0.2 - e.raise * 0.6; }
@@ -89,6 +97,7 @@ export function updateEnemy(e, dt, ms, camera) {
   e.torsoG.rotation.x = (T.melee && e.aware ? 0.28 : 0) + e.kick * -0.05;
   e.headG.rotation.y = e.aware ? 0 : Math.sin(ms * 0.0012 + e.phase) * 0.25;
   e.flash.visible = e.flashT > 0;
+  }
   const o = e.flinch > 0 ? 1 - e.flinch : 1;
   e.mesh.scale.set(1 + (1 - o) * 0.4, o, 1 + (1 - o) * 0.4);
 }

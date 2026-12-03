@@ -29,7 +29,7 @@ export function createBriefing(renderer) {
     models = {}; modelsSig = sig;
   for (const t of TYPES) {
     const e = makeEnemy(t, { look: uni.look, ...uni.hostiles[t] }); e.ui.visible = false; e.alert.visible = false; e.nameTag.visible = false;
-    if (t === 'rusher') { e.arm.rotation.x = -2.2; e.armL.rotation.x = -0.4; } else if (t === 'sniper') { e.arm.rotation.x = -1.15; e.armL.rotation.x = -1.1; e.armL.rotation.z = 0.3; } else { e.arm.rotation.x = -1.2; e.armL.rotation.x = 0.1; }
+    if (e.animate) { /* creature: posed by its own animate in render() */ } else if (t === 'rusher') { e.arm.rotation.x = -2.2; e.armL.rotation.x = -0.4; } else if (t === 'sniper') { e.arm.rotation.x = -1.15; e.armL.rotation.x = -1.1; e.armL.rotation.z = 0.3; } else { e.arm.rotation.x = -1.2; e.armL.rotation.x = 0.1; }
     e.mesh.visible = false; scene.add(e.mesh); models[t] = e;
   }
   }
@@ -48,7 +48,8 @@ export function createBriefing(renderer) {
       const e = models[TYPES[api.idx]], age = Math.min(1, Math.max(0, (performance.now() - (api.t0Idx || 0)) / 450));
       e.mesh.rotation.y = Math.sin(t * 0.5) * 0.7 + 0.35;
       e.mesh.scale.setScalar(0.85 + 0.15 * (1 - Math.pow(1 - age, 3)));
-      e.torsoG.rotation.x = Math.sin(t * 1.5) * 0.012; e.headG.rotation.y = Math.sin(t * 0.7) * 0.15; e.flash.visible = false;
+      if (e.animate) e.animate({ moving: false, aware: true, raise: 0.12 + Math.sin(t * 1.1) * 0.06, swing: 0, kick: 0, bob: t, phase: 0 }, 0, t * 1000);
+      else { e.torsoG.rotation.x = Math.sin(t * 1.5) * 0.012; e.headG.rotation.y = Math.sin(t * 0.7) * 0.15; e.flash.visible = false; }
       renderer.render(scene, camera);
     },
     resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); },
