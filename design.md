@@ -32,7 +32,7 @@ Guests can always play, with no account.
 - Daily twist (e.g. HEADSHOTS ONLY) and daily weapon (e.g. SHOTGUN / BREACHER) derived from the seed.
 - Ghost: your own best run replays as a ghost (G toggles).
 
-## 4. Universes and content calendar (Part B, not built)
+## 4. Universes and content calendar (Part B1 built: data, calendar, kits, variants; B2 creature looks pending)
 A universe = planet look + world name + 3 hostile re-skins (name + tagline) + map style/theme + twist + music mood.
 Today: the 4 existing themes are universes 1-4 (src/universes.js): bunker KESSARA-9, ruins EMBER REACH, city NEON WARD-7, forest PINE HOLLOW.
 Part B: a data layer plus a 90-day calendar (universes, enemy re-skins, map styles, twists, music moods). Names are placeholders.
@@ -56,7 +56,7 @@ briefing.js, endscreen.js, universes.js, twists.js, main.js. Hosting (Part E): C
 
 ## 8. Roadmap
 A presentation pass (briefing, space intro, end screen, menu): DONE, menu and intro just reworked.
-B universe data + 90-day calendar | C net adapter, local backend, leaderboard/profile screens | D Supabase SQL, edge functions, scoring module, setup README |
+B1 universe data + 90-day calendar + human kits + look variants: DONE (B2 creature looks next) | C net adapter, local backend, leaderboard/profile screens | D Supabase SQL, edge functions, scoring module, setup README |
 E hosting | F replay verification + ghosts.
 
 ## 9. Known issues / open questions
