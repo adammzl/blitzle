@@ -26,6 +26,11 @@ export const HUMAN_KITS = {
     rusher: { default: {} },
     sniper: { default: {}, whitecoat: { vest: 0xc8d4de, gear: 0x303840, head: 'bandana', shoulders: 'furcollar', back: 'cape', front: 'apron' } },
   },
+  desert: { // the rusher here is the sand scorpion (a creature), so it has no human kits
+    grunt:  { default: {}, nomad:     { vest: 0xb89a68, gear: 0x4a3a28, head: 'bandana', shoulders: 'epaulets', back: 'bedroll' } },
+    rusher: { default: {} },
+    sniper: { default: {}, dunewatch: { vest: 0xd8c49a, gear: 0x4a3a28, head: 'widehat', shoulders: 'furcollar', back: 'cape', front: 'bandolier' } },
+  },
   forest: {
     grunt:  { default: {}, ranger: { vest: 0x2a3a22, gear: 0x2a2418, head: 'widehat', shoulders: 'furcollar', back: 'bedroll' } },
     rusher: { default: {}, feral:  { vest: 0x3a2a14, head: 'horns', shoulders: 'pauldrons', front: 'tabard' } },

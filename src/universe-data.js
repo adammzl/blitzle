@@ -1,6 +1,6 @@
 // Universe data (pure: no DOM, no three.js, so the future server can import it).
 // A universe = look (map family) + variant + planet + hostiles + twist + weapon + music, one per calendar day.
-export const LOOK_KEYS = ['bunker', 'ruins', 'city', 'forest', 'frozen'];
+export const LOOK_KEYS = ['bunker', 'ruins', 'city', 'forest', 'frozen', 'desert'];
 export const CALENDAR_LENGTH = 90;
 // Day 1 starts when the game launches: set this to that UTC date (YYYYMMDD) at launch. While null, previews count from PREVIEW_START.
 export const CALENDAR_START = null;
@@ -36,10 +36,17 @@ export const VARIANTS = {
     whiteout: V('Whiteout', { fog: [0xdde8f0, 0.052], exposure: 1.05, dust: { color: 0xffffff, size: 0.09, opacity: 0.95 }, bg: 0xdde8f0, propDensity: 0.8 }),
     aurora: V('Aurora', { bg: 0x0a1626, fog: [0x1a3a4a, 0.026], exposure: 1.3, ambient: [0x3a5a70, 1.4], hemi: [0x6aa8c0, 0x182430, 0.7], sky: ['#06101e', '#1a5a6a', '#6ad8b8'], lampColor: 0xb0e8ff, dust: { color: 0xb0f0ff, size: 0.07, opacity: 0.7, glow: true }, wallColor: 0x8aa0b4 }),
   },
+  desert: {
+    base: V('Noon', {}),
+    duststorm: V('Dust storm', { bg: 0xd8b888, fog: [0xd0b080, 0.048], exposure: 0.9, dust: { color: 0xe8c890, size: 0.1, opacity: 0.9 }, sky: ['#b08850', '#d8b078', '#f0d8a8'], propDensity: 0.8 }),
+    goldenhour: V('Golden hour', { bg: 0xe8c898, fog: [0xe8b880, 0.020], exposure: 1.0, ambient: [0xf0c898, 1.4], hemi: [0xffd8a0, 0x806040, 0.8], moon: [0xffb060, 1.6, [-10, 6, 4]], sky: ['#6a7ab0', '#e8a868', '#ffd8a0'], wallColor: 0xd8a868 }),
+  },
 };
 
 // The four original worlds, used for dates before the calendar starts and for the dev look override.
 export const LEGACY = {
+  desert: { num: 6, world: 'KHARAZ DUNES', planet: { base: '#c89a58', atmo: '#ffd890', cloud: '#fff0d0', ring: false }, models: { rusher: 'scorpion' },
+    hostiles: { grunt: ['DUNE NOMAD', 'Veiled gunman who knows where the shade is.'], rusher: ['SAND STALKER', 'Eight legs, one stinger, no patience.'], sniper: ['MIRAGE EYE', 'A shimmer on the ridge. Then a crack.'] } },
   // dev look override only (themeForSeed never returns frozen); `models` picks creature bodies
   frozen: { num: 5, world: 'WHITE STATION', planet: { base: '#d8e4ee', atmo: '#9ad4ff', cloud: '#ffffff', ring: false }, models: { rusher: 'bear' },
     hostiles: { grunt: ['OUTPOST HAND', 'Frozen crew with a sidearm and nothing to lose.'], rusher: ['WHITE TERROR', 'It was a bear. The station did something to it.'], sniper: ['RIDGE WATCHER', 'A white coat on a white ridge. Then a flash.'] } },
@@ -149,6 +156,7 @@ export const UNIVERSES = [
 
 // Music mood per look (moved from music.js unchanged). A universe may shift the key and set the tempo.
 export const LOOK_MOODS = {
+  desert: { bpm: 96, root: 49, scale: [0, 1, 4, 5, 7, 8, 11], chords: [0, 1, 0, 5], lead: 'triangle', bright: 1400, drums: 0.7, swing: 0.08 },
   frozen: { bpm: 70, root: 47, scale: [0, 2, 3, 5, 7, 9, 10], chords: [0, 5, 3, 6], lead: 'sine', bright: 1500, drums: 0.35, swing: 0.05 },
   bunker: { bpm: 92,  root: 45, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 5, 3, 4], lead: 'triangle', bright: 900,  drums: 1.0, swing: 0 },
   ruins:  { bpm: 86,  root: 50, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 1, 0, 6], lead: 'triangle', bright: 1100, drums: 0.8, swing: 0.1 },

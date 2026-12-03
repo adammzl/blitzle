@@ -4,6 +4,7 @@ export const ZONES = {
   ruins:  { name: 'THE ASH DISTRICT', place: 'Old Meridian, dusk', line: 'Burnt-out blocks. The sky never finished going dark.' },
   city:   { name: 'NEON WARD', place: 'Meridian Downtown, night', line: 'Rain-slick streets under a billion lit windows.' },
   frozen: { name: 'WHITE STATION', place: 'Outpost 31, polar day', line: 'Bright snow, a pale sky, and something huge moving in it.' },
+  desert: { name: 'KHARAZ DUNES', place: 'The Salt Reach, midday', line: 'Sun-bleached sandstone and a heat that watches you back.' },
   forest: { name: 'PINE HOLLOW', place: 'Outpost 14, moonlit', line: 'A moon, a treeline, and something watching from it.' },
 };
 
