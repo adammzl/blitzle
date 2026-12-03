@@ -33,6 +33,12 @@ export const THEME_DEFS = {
     lamp: 'street', lampColor: 0xdcefff, lampPower: 20, dust: { color: 0xffffff, size: 0.08, opacity: 0.85 },
     exitColor: 0x2a3440, exitOpen: 0x2cff90, sky: ['#8fb8d8', '#c8e0f0', '#f2f8fc'], outline: 0x1b2634,
   },
+  desert: {
+    label: 'KHARAZ DUNES', wallH: 4.8, ceiling: null, bg: 0xe6d2a8, fog: [0xe6d2a8, 0.016], exposure: 0.95,
+    ambient: [0xf4e4c4, 1.5], hemi: [0xfff0d0, 0xa88858, 0.8], moon: [0xfff0d0, 1.8, [4, 18, -2]],
+    lamp: 'torch', lampColor: 0xffc880, lampPower: 16, dust: { color: 0xf0d8a0, size: 0.07, opacity: 0.7 },
+    exitColor: 0x4a3a28, exitOpen: 0x2cff90, sky: ['#6a9ad0', '#b8d4e8', '#f4ecd0'], outline: 0x2a1c10,
+  },
   forest: {
     label: 'MOONLIT FOREST', wallH: 5.6, ceiling: null, bg: 0x04100c, fog: [0x061410, 0.040], exposure: 1.5,
     ambient: [0x284038, 1.6], hemi: [0x5a8a78, 0x101810, 0.7], moon: [0x9ac8e8, 1.2, [-6, 12, -4]],
@@ -68,6 +74,9 @@ export function buildWorld(level, scene, params) {
   } else if (level.theme === 'city') {
     S.wall = TX.facade(256, T.wallColor ?? 0x4a5058, 31);
     S.floor = TX.ground(256, T.floorColor ?? 0x2a2c30, 32, { cracks: true, lines: true });
+  } else if (level.theme === 'desert') { // sun-bleached sandstone blocks, rippled sand
+    S.wall = TX.bricks(256, T.wallColor ?? 0xd8c090, 0x8a6a40, 61, 6);
+    S.floor = TX.ground(256, T.floorColor ?? 0xe0c88c, 62, { cracks: true });
   } else if (level.theme === 'frozen') { // ice-block outpost walls, packed snow floor
     S.wall = TX.bricks(256, T.wallColor ?? 0xc4d6e4, 0x7e98ac, 51, 5);
     S.floor = TX.ground(256, T.floorColor ?? 0xe6eef4, 52, { cracks: true });
@@ -75,7 +84,7 @@ export function buildWorld(level, scene, params) {
     S.wall = TX.foliage(256, T.wallColor ?? 0x2f6a3a, 41);
     S.floor = TX.ground(256, T.floorColor ?? 0x2c3a22, 42, { blades: 0x4a8a3a });
   }
-  S.stone = level.theme === 'frozen' ? TX.bricks(256, 0xb4c6d6, 0x70889c, 13) : TX.bricks(256, level.theme === 'forest' ? 0x6c7068 : 0x958c8c, 0x1c1618, 13);
+  S.stone = level.theme === 'desert' ? TX.bricks(256, 0xc8ae78, 0x7a5a38, 13) : level.theme === 'frozen' ? TX.bricks(256, 0xb4c6d6, 0x70889c, 13) : TX.bricks(256, level.theme === 'forest' ? 0x6c7068 : 0x958c8c, 0x1c1618, 13);
   S.planks = TX.planks(128, 0x7a5a36, 14);
   S.metal = TX.metal(128, 0x3c3c46, 15);
 
@@ -99,7 +108,7 @@ export function buildWorld(level, scene, params) {
 
   // ---------- walls, lintels, trim ----------
   const H = T.wallH;
-  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : level.theme === 'frozen' ? 0x3a4654 : 0x201a16, roughness: 0.9 });
+  const trim = new THREE.MeshStandardMaterial({ color: level.theme === 'city' ? 0x1a1c20 : level.theme === 'frozen' ? 0x3a4654 : level.theme === 'desert' ? 0x5a4630 : 0x201a16, roughness: 0.9 });
   for (const w of level.walls) {
     solids.push(box(w.x, H / 2, w.z, w.w, H, w.d, wallMat(Math.max(w.w, w.d), H)));
     if (level.theme !== 'forest') box(w.x, 0.14, w.z, w.w + 0.12, 0.28, w.d + 0.12, trim); // baseboard
@@ -118,6 +127,7 @@ export function buildWorld(level, scene, params) {
   const barrelMat = level.theme === 'city'
     ? new THREE.MeshStandardMaterial({ color: 0x4a78b0, roughness: 0.5, metalness: 0.45 })
     : level.theme === 'frozen' ? new THREE.MeshStandardMaterial({ color: 0xd0642a, roughness: 0.55, metalness: 0.5 })
+    : level.theme === 'desert' ? new THREE.MeshStandardMaterial({ color: 0xb86a3a, roughness: 0.9, metalness: 0.05 })
     : new THREE.MeshStandardMaterial({ map: S.metal, roughness: 0.55, metalness: 0.7 });
   const dumpMat = new THREE.MeshStandardMaterial({ color: 0x3f8a64, roughness: 0.6, metalness: 0.3 });
   const bushMat = new THREE.MeshStandardMaterial({ map: S.wall.map, bumpMap: S.wall.bump, bumpScale: 2, roughness: 1, color: 0x6ab070, flatShading: true });
@@ -206,6 +216,9 @@ export function buildWorld(level, scene, params) {
         b.rotation.set(Math.sin(i * 2.1) * 0.35, 0, Math.cos(i * 1.7) * 0.35); tuft.add(b);
       }
       tuft.position.set(d.x, 0, d.z); g.add(tuft);
+    } else if (level.theme === 'desert') { // low sand dune with a few stones
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xe8d098, roughness: 1, flatShading: true }));
+      m.scale.set(0.7 + d.s * 2.4, 0.14 + d.s * 0.45, 0.6 + d.s * 1.8); m.position.set(d.x, 0.03, d.z); m.rotation.y = d.rot; g.add(m);
     } else if (level.theme === 'frozen') { // snow drift
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 1, flatShading: true }));
       m.scale.set(0.6 + d.s * 2.2, 0.16 + d.s * 0.5, 0.5 + d.s * 1.6); m.position.set(d.x, 0.04, d.z); m.rotation.y = d.rot; g.add(m);
@@ -241,7 +254,7 @@ export function buildWorld(level, scene, params) {
       sp[i * 3] = level.W / 2 + Math.cos(a) * Math.cos(e) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = -level.D / 2 + Math.sin(a) * Math.cos(e) * r;
     }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, sizeAttenuation: false, fog: false, transparent: true, opacity: level.theme === 'ruins' ? 0.25 : level.theme === 'frozen' ? 0.12 : 0.8 })));
+    g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, sizeAttenuation: false, fog: false, transparent: true, opacity: level.theme === 'ruins' ? 0.25 : level.theme === 'frozen' ? 0.12 : level.theme === 'desert' ? 0 : 0.8 })));
   }
 
   // ---------- lamps (one real light per room) ----------
@@ -415,6 +428,20 @@ function addScenery(g, level, T, rng) {
         const m = add(new THREE.Mesh(new THREE.ConeGeometry(4 + rng() * 3, h, 7), mat));
         const [x, z] = ring(r, a); m.position.set(x, h / 2 - 1, z);
       }
+    }
+  } else if (level.theme === 'desert') {
+    halo('rgba(255,252,240,1)', 90, 0.5, 0.95); // high, white-hot noon sun
+    const dune = gradMat('#d8b878', horizon);
+    for (let i = 0; i < 18; i++) { // long dunes
+      const a = (i / 18) * Math.PI * 2 + rng() * 0.3, r = 210 + rng() * 40, h = 24 + rng() * 34;
+      const m = add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), dune)); m.scale.set(80 + rng() * 60, h, 50 + rng() * 30); const [x, z] = ring(r, a); m.position.set(x, -4, z);
+    }
+    const stone = gradMat('#c8a468', '#e8d4a0');
+    for (let i = 0; i < 16; i++) { // far obelisks, arches and broken towers
+      const a = rng() * Math.PI * 2, r = 80 + rng() * 120, [x, z] = ring(r, a);
+      if (i % 4 === 0) { const h = 40 + rng() * 20; const m = add(new THREE.Mesh(new THREE.CylinderGeometry(1.6, 4, h, 4), stone)); m.position.set(x, h / 2, z); m.rotation.y = rng() * 3; }
+      else if (i % 4 === 1) { const h = 20 + rng() * 10; for (const s of [-1, 1]) { const p = add(new THREE.Mesh(new THREE.BoxGeometry(4, h, 4), stone)); p.position.set(x + s * 7, h / 2, z); } const b = add(new THREE.Mesh(new THREE.BoxGeometry(18, 3.5, 4), stone)); b.position.set(x, h + 1, z); }
+      else { const h = 16 + rng() * 26, rad = 4 + rng() * 3; const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.8, rad, h, 8), stone)); m.position.set(x, h / 2, z); }
     }
   } else if (level.theme === 'frozen') {
     halo('rgba(255,248,230,1)', 110, 0.7, 0.42);
