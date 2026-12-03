@@ -57,3 +57,14 @@ export function buildRows(entries, you, { dev = false, day = 0, limit = 10 } = {
   const ranked = all.map((r) => ({ ...r, rank: 1 + all.filter((o) => o.score > r.score).length }));
   return { rows: ranked.slice(0, limit), you: ranked.find((r) => r.you) || null };
 }
+
+// A run only ranks on today's real zone with no developer overrides (so past maps and tweaked runs never reach a board).
+export function isUnranked({ dev, seed, today, overrides = [], search = '' }) {
+  if (dev || seed !== today || overrides.some(Boolean)) return true;
+  const q = new URLSearchParams(search);
+  return ['dev', 'seed', 'theme', 'twist', 'weapon', 'variant', 'day'].some((k) => q.has(k));
+}
+
+export function buildRunPayload(r, ctx) {
+  return { day: ctx.day, score: r.score, t: r.t, kills: r.kills, total: r.total, hp: r.hp, headshots: r.headshots, kind: r.kind, universe: ctx.universe, twist: ctx.twist, weapon: ctx.weapon, look: ctx.look, unranked: !!ctx.unranked };
+}

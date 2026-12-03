@@ -11,10 +11,13 @@ import { Recorder, GhostPlayer, loadGhost, saveGhost } from './ghost.js';
 import { buildStage, menuShot, buildIntro, addLayoutMarkers } from './cinematic.js';
 import { buildSpaceIntro } from './space.js';
 import { ZONES, shiftSeed, contractNo, prettyDate, untilNextDrop, fmtCountdown, TIPS } from './lore.js';
-import { showEnd, hideEnd } from './endscreen.js';
+import { showEnd, hideEnd, setEndRank } from './endscreen.js';
 import { createBriefing } from './briefing.js';
 import { universeForSeed, resolveDay, ghostKeyFor } from './calendar.js';
 import { moodFor } from './universe-data.js';
+import { getNet } from './net.js';
+import { isUnranked, buildRunPayload } from './net-core.js';
+import { openLeaderboard, openProfile, closeScreens, rankLine } from './screens.js';
 import { TWISTS, TWIST_KEYS, WEAPONS, WEAPON_KEYS } from './twists.js';
 
 const $ = (id) => document.getElementById(id);
@@ -364,7 +367,11 @@ function endRun(kind) {
   showEnd(result, {
     onRetry: () => { hideEnd(); loadLevel(); beginPlay(); lockPointer(); },
     onMenu: () => toTitle(),
+    onBoard: () => openLeaderboard(seed, { dev: DEV, today }),
   });
+  const unranked = isUnranked({ dev: DEV, seed, today, overrides: [themeOverride, twistOverride, weaponOverride, variantOverride], search: location.search });
+  const payload = buildRunPayload(result, { day: seed, universe: UNI.n, twist: twistOverride || UNI.twist, weapon: GUN.key, look: level.theme, unranked });
+  getNet().submitRun(payload).then((res) => setEndRank(rankLine(res)), () => {});
   window.__result = { kind, t: S.t, hp: S.hp, kills: S.kills, total: r.total, final, flawless };
   document.body.classList.remove('urgent');
 }
@@ -536,6 +543,7 @@ function introFrame(dt) {
 // ---------------- input ----------------
 addEventListener('keydown', (e) => {
   if (!S) return;
+  if (!$('lb').classList.contains('hidden') || !$('prof').classList.contains('hidden')) { if (e.code === 'Escape') closeScreens(); return; } // typing a handle must not trigger game keys
   S.keys[e.code] = true;
   if (S.state === 'briefing') {
     if (e.code === 'Escape') cancelBriefing(); else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); briefing.next(); } else if (e.code === 'ArrowLeft') briefing.back();
@@ -574,6 +582,8 @@ $('dPrev').addEventListener('click', () => changeDay(-1)); $('dNext').addEventLi
 $('bGhost').addEventListener('click', () => { ghostOn = !ghostOn; if (ghost) ghost.setEnabled(ghostOn); ui('click'); refreshMenu(); });
 $('bMusic').addEventListener('click', () => { toggleMute(); ui('click'); refreshMenu(); });
 for (const id of ['bHow', 'bHow2']) $(id).addEventListener('click', () => { ui('click'); $('how').classList.remove('hidden'); });
+$('bBoard').addEventListener('click', () => { ui('click'); openLeaderboard(seed, { dev: DEV, today }); });
+$('bProf').addEventListener('click', () => { ui('click'); openProfile(); });
 $('howX').addEventListener('click', () => { ui('click'); $('how').classList.add('hidden'); });
 for (const el of document.querySelectorAll('#menu button')) el.addEventListener('mouseenter', () => ui('hover'));
 $('oextra').addEventListener('click', (e) => e.stopPropagation());

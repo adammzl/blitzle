@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateHandle, defaultHandle, rankOf, streakOf, prevDay, profileStats, sampleRivals, buildRows } from '../src/net-core.js';
+import { validateHandle, defaultHandle, rankOf, streakOf, prevDay, profileStats, sampleRivals, buildRows, isUnranked, buildRunPayload } from '../src/net-core.js';
 
 describe('handles', () => {
   it('accepts plain names and trims / collapses whitespace', () => {
@@ -60,5 +60,22 @@ describe('sample rivals and rows', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({ handle: 'P' + i + 'xx', score: 1000 - i, t: 30 }));
     const r = buildRows(many, { handle: 'ME1', score: 10, t: 70 }, { limit: 10, day: 1 });
     expect(r.rows).toHaveLength(10); expect(r.you.rank).toBe(21); expect(buildRows([], null, {}).rows).toEqual([]);
+  });
+});
+
+describe('ranked-run rules', () => {
+  const ok = { dev: false, seed: 20261203, today: 20261203, overrides: [null, null, null, null], search: '' };
+  it('a normal run on today\'s zone is ranked', () => { expect(isUnranked(ok)).toBe(false); });
+  it('dev mode, past maps, any override or any override URL parameter makes it unranked', () => {
+    expect(isUnranked({ ...ok, dev: true })).toBe(true);
+    expect(isUnranked({ ...ok, seed: 20261202 })).toBe(true);
+    expect(isUnranked({ ...ok, overrides: ['frozen', null, null, null] })).toBe(true);
+    expect(isUnranked({ ...ok, overrides: [null, null, 'shotgun', null] })).toBe(true);
+    for (const q of ['?seed=20261203', '?theme=city', '?twist=sprint', '?weapon=smg', '?variant=rain', '?day=3', '?dev']) expect(isUnranked({ ...ok, search: q }), q).toBe(true);
+    expect(isUnranked({ ...ok, search: '?utm=x' })).toBe(false);
+  });
+  it('buildRunPayload copies only the allowed numeric and label fields', () => {
+    const r = buildRunPayload({ kind: 'CLEAR', score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, extra: '<x>' }, { day: 20261203, universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false });
+    expect(r).toEqual({ day: 20261203, score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, kind: 'CLEAR', universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false });
   });
 });

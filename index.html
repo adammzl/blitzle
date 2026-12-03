@@ -127,6 +127,7 @@ body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #stat
 .erow span{flex:0 0 84px}.erow div{flex:1;height:7px;background:#ffffff1a;border-radius:4px;overflow:hidden}
 .erow b{display:block;height:100%;background:linear-gradient(90deg,var(--tl),var(--or));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .erow em{flex:0 0 130px;text-align:right;font-style:normal;color:var(--ink);letter-spacing:1px;font-size:12px}
+#eRank{font-size:13px;letter-spacing:4px;color:var(--or);min-height:18px;margin-top:8px}
 #eMeta{font-size:11px;letter-spacing:2px;color:#a9b7b4;min-height:16px}
 .ebtns{display:flex;gap:10px;margin-top:22px;justify-content:center}
 .ebtns button{padding:13px 26px;border-radius:10px;background:#ffffff14;font-size:13px;letter-spacing:4px;text-transform:uppercase}
@@ -173,6 +174,7 @@ body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #stat
     </div>
     <button id="play" class="hl">Play</button>
     <div class="row2"><button id="bMeet">Meet the hostiles</button></div>
+    <div class="row2" style="margin-top:10px"><button id="bBoard">Leaderboard</button><button id="bProf">Profile</button></div>
     <div class="row2" style="margin-top:10px"><button id="bHow">How to play</button><button id="bGhost">Ghost: on</button></div>
     <div id="keys"><span><i class="kc">W</i><i class="kc">A</i><i class="kc">S</i><i class="kc">D</i>move</span><span><i class="kc">MOUSE</i>aim</span><span><i class="kc">CLICK</i>shoot</span><span><i class="kc">R</i>restart</span><span><i class="kc">G</i>ghost</span></div>
   </div>
@@ -196,8 +198,8 @@ body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #stat
 <div id="end" class="hidden"><div class="ecard">
   <div id="eWorld"></div><div id="eKind" class="hl"></div><div id="eBanner"></div>
   <div id="eScore">0</div><div id="eScoreL">SCORE</div>
-  <div id="eRows"></div><div id="eMeta"></div>
-  <div class="ebtns"><button id="eRetry">Retry</button><button id="eMenu">Menu</button><button id="eShare">Share</button></div>
+  <div id="eRows"></div><div id="eMeta"></div><div id="eRank"></div>
+  <div class="ebtns"><button id="eRetry">Retry</button><button id="eMenu">Menu</button><button id="eBoard">Leaderboard</button><button id="eShare">Share</button></div>
   <div id="eHint">R RETRY  -  Q MENU</div>
 </div></div>
 <div id="lb" class="hidden"><div class="panel"><h2 class="hl">Leaderboard</h2>

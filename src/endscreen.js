@@ -15,7 +15,9 @@ export function buildShareText(r) {
 const $ = (id) => document.getElementById(id);
 let raf = 0;
 
-export function showEnd(r, { onRetry, onMenu }) {
+export function setEndRank(text) { const n = $('eRank'); if (n) n.textContent = text || ''; }
+
+export function showEnd(r, { onRetry, onMenu, onBoard }) {
   cancelAnimationFrame(raf);
   const clear = r.kind === 'CLEAR';
   $('eKind').textContent = r.kind; $('eKind').className = 'hl ' + (clear ? 'ok' : 'bad');
@@ -34,6 +36,8 @@ export function showEnd(r, { onRetry, onMenu }) {
   if (r.ghostDelta != null && Number.isFinite(r.ghostDelta)) meta.push(`VS GHOST ${r.ghostDelta <= 0 ? '' : '+'}${r.ghostDelta.toFixed(2)} s`);
   if (r.note) meta.push(r.note);
   $('eMeta').textContent = meta.join('   -   ');
+  setEndRank(''); // filled in when the run has been submitted
+  $('eBoard').onclick = () => { if (onBoard) onBoard(); };
   $('eShare').textContent = 'SHARE';
   $('eRetry').onclick = () => onRetry(); $('eMenu').onclick = () => onMenu();
   $('eShare').onclick = async () => {
