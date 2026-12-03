@@ -18,13 +18,61 @@ const ARCH = {
   operator: { cloth: 0x2d3a40, vest: 0x1a2328, pants: 0x1c2226, boots: 0x101214, skin: 0xd8a888, accent: 0x38e0c8, em: 0.10, hair: 0x201812 },
 };
 
-export function buildHuman(type, weaponKind = 'gun') {
+// ---------- part library: each part adds a few meshes to a character via ctx (see buildHuman) ----------
+const TAU = Math.PI * 2, HALF = Math.PI / 2;
+export const PARTS = {
+  head: {
+    gasmask: (c) => { const { put, headG, head, gear } = c;
+      put(new THREE.CylinderGeometry(0.07, 0.09, 0.14, 10), gear, 0, -0.1, 0.19, headG, head, 0, [HALF, 0, 0]);
+      for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8), gear, s * 0.1, -0.1, 0.15, headG, head, 0, [HALF, 0, 0]); },
+    cap: (c) => { const { put, headG, head, gear } = c;
+      put(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16), gear, 0, 0.16, 0, headG, head); put(new THREE.BoxGeometry(0.28, 0.015, 0.12), gear, 0, 0.14, 0.18, headG, head); },
+    widehat: (c) => { const { put, headG, head, gear, cloth } = c;
+      put(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 20), gear, 0, 0.15, 0, headG, head); put(new THREE.CylinderGeometry(0.17, 0.19, 0.08, 14), cloth, 0, 0.2, 0, headG, head); },
+    horns: (c) => { const { put, headG, head, gear } = c;
+      for (const s of [-1, 1]) put(new THREE.ConeGeometry(0.035, 0.15, 6), gear, s * 0.12, 0.15, 0, headG, head, 0, [0, 0, -s * 0.5]); },
+    monocle: (c) => { const { put, headG, acc, gear } = c;
+      put(new THREE.TorusGeometry(0.055, 0.012, 6, 14), acc, 0.07, 0.02, 0.17, headG); put(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 5), gear, 0.12, 0.02, 0.08, headG, null, 0, [HALF, 0, 0]); },
+    headset: (c) => { const { put, headG, head, gear, acc } = c;
+      put(new THREE.TorusGeometry(0.19, 0.012, 6, 18), gear, 0, 0.08, 0, headG, head, 0, [HALF, 0, 0]); put(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 5), acc, 0.1, -0.06, 0.14, headG); },
+    bandana: (c) => { const { put, headG, head, cloth } = c;
+      put(new THREE.BoxGeometry(0.26, 0.09, 0.2), cloth, 0, -0.09, 0.04, headG, head); put(new THREE.SphereGeometry(0.04, 8, 6), cloth, 0, -0.05, -0.17, headG, head); },
+    brow: (c) => { const { put, headG, head, gear } = c; put(new THREE.BoxGeometry(0.3, 0.05, 0.1), gear, 0, 0.08, 0.15, headG, head); },
+  },
+  shoulders: {
+    pauldrons: (c) => { const { put, torso, body, vest } = c; for (const s of [-1, 1]) put(new THREE.SphereGeometry(0.12, 10, 8, 0, TAU, 0, Math.PI * 0.55), vest, s * 0.34, 0.5, 0, torso, body); },
+    furcollar: (c) => { const { put, torso, body, hairM } = c; put(new THREE.TorusGeometry(0.13, 0.045, 8, 16), hairM, 0, 0.5, 0, torso, body, 0, [HALF, 0, 0]); },
+    epaulets: (c) => { const { put, torso, acc } = c; for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.14, 0.03, 0.12), acc, s * 0.3, 0.52, 0, torso); },
+  },
+  back: {
+    tank: (c) => { const { put, torso, body, gear } = c; for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 10), gear, s * 0.09, 0.3, -0.3, torso, body); },
+    bedroll: (c) => { const { put, torso, body, cloth } = c; put(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 10), cloth, 0, 0.5, -0.24, torso, body, 0, [0, 0, HALF]); },
+    cape: (c) => { const { put, torso, cloth } = c; put(new THREE.BoxGeometry(0.5, 0.6, 0.03), cloth, 0, 0.1, -0.22, torso); },
+  },
+  front: {
+    apron: (c) => { const { put, torso, body, vest } = c; put(new THREE.BoxGeometry(0.3, 0.3, 0.03), vest, 0, -0.22, 0.16, torso, body); },
+    bandolier: (c) => { const { put, torso, body, gear } = c; put(new THREE.BoxGeometry(0.06, 0.7, 0.02), gear, 0, 0.3, 0.2, torso, body, 0, [0, 0, 0.6]); },
+    tabard: (c) => { const { put, torso, body, cloth } = c; put(new THREE.BoxGeometry(0.3, 0.5, 0.03), cloth, 0, 0.05, 0.17, torso, body); },
+  },
+};
+export const EXTRAS = {
+  goggles: (c) => { const { put, headG, acc } = c; for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 10), acc, s * 0.07, 0.1, 0.16, headG, null, 0, [HALF, 0, 0]); },
+  scarf: (c) => { const { put, torso, cloth } = c; put(new THREE.TorusGeometry(0.12, 0.035, 8, 14), cloth, 0, 0.47, 0, torso, null, 0, [HALF, 0, 0]); put(new THREE.BoxGeometry(0.07, 0.25, 0.02), cloth, 0.08, 0.34, 0.15, torso); },
+  badge: (c) => { const { put, torso, acc } = c; put(new THREE.BoxGeometry(0.07, 0.07, 0.02), acc, 0.15, 0.4, 0.2, torso); },
+  antenna: (c) => { const { put, torso, gear, acc } = c; put(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 5), gear, -0.3, 0.65, -0.1, torso); put(new THREE.SphereGeometry(0.02, 6, 6), acc, -0.3, 0.8, -0.1, torso); },
+  patch: (c) => { const { put, torso, acc } = c; put(new THREE.BoxGeometry(0.08, 0.08, 0.02), acc, -0.15, 0.4, 0.2, torso); },
+  shades: (c) => { const { put, headG } = c; put(new THREE.BoxGeometry(0.26, 0.04, 0.02), basic(0x080808), 0, 0.02, 0.172, headG); },
+  pouches: (c) => { const { put, torso, gear } = c; for (const s of [-1, 1]) put(rbox(0.08, 0.1, 0.1, 0.02), gear, s * 0.24, -0.1, 0.04, torso); },
+};
+
+export function buildHuman(type, weaponKind = 'gun', kit = {}, extras = [], tint = null) {
+  kit = kit || {};
   const A = ARCH[type], root = new THREE.Group();
   const cloth = std(A.cloth, { emissive: A.cloth, emissiveIntensity: A.em });
-  const vest = std(A.vest, { roughness: 0.7, emissive: A.vest, emissiveIntensity: 0.12 });
+  const vestC = kit.vest ?? A.vest, vest = std(vestC, { roughness: 0.7, emissive: vestC, emissiveIntensity: 0.12 });
   const pants = std(A.pants), boots = std(A.boots, { roughness: 0.6 });
   const skin = std(A.skin, { emissive: A.skin, emissiveIntensity: 0.08 }), hairM = std(A.hair, { roughness: 0.9 });
-  const gear = std(0x1c1c22, { metalness: 0.5, roughness: 0.5 }), acc = glow(A.accent, 0.7);
+  const gear = std(kit.gear ?? 0x1c1c22, { metalness: 0.5, roughness: 0.5 }), acc = glow(tint ? new THREE.Color(tint).getHex() : A.accent, 0.7);
   const body = [], head = [];
 
   // add a mesh; `hull` > 0 also adds the light outline shell that keeps enemies readable in the dark
@@ -105,6 +153,11 @@ export function buildHuman(type, weaponKind = 'gun') {
     put(rbox(0.34, 0.3, 0.16, 0.05), gear, 0, 0.27, -0.25, torso);                                                         // pack
     put(new THREE.BoxGeometry(0.06, 0.2, 0.02), acc, 0, 0.27, -0.34, torso);
   }
+
+  // ---------- kit parts + extras (cosmetic; every mesh joins the same hit lists as the code it dresses) ----------
+  const ctx = { put, torso, headG, head, body, cloth, vest, gear, acc, skin, hairM, rbox };
+  for (const slot of ['head', 'shoulders', 'back', 'front']) if (kit[slot] && PARTS[slot][kit[slot]]) PARTS[slot][kit[slot]](ctx);
+  for (const id of extras || []) if (EXTRAS[id]) EXTRAS[id](ctx);
 
   // ---------- legs (pivot at the hip) ----------
   const legs = [-1, 1].map((s) => {

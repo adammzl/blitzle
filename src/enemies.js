@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildHuman } from './characters.js';
+import { getKit } from './hostile-models.js';
 import { ENEMY_TYPES } from './enemy-types.js';
 
 export { ENEMY_TYPES };
@@ -45,9 +46,10 @@ function hpBar(y, alertY) {
   return { ui: root, fill, alert };
 }
 
-export function makeEnemy(type) {
+// model (optional) = { look, model, extras, tint }: the day's body kit; absent = today's default look
+export function makeEnemy(type, model) {
   const T = ENEMY_TYPES[type], L = LOOK[type];
-  const H = buildHuman(type, T.weapon);
+  const H = model ? buildHuman(type, T.weapon, getKit(model.look, type, model.model), model.extras, model.tint) : buildHuman(type, T.weapon);
   const root = H.root, { body, head, torso: torsoG, headG, legs, armL, arm, flash, muzzle } = H;
 
   // glowing ring on the floor: visible from across a room, colour-coded by type
