@@ -78,6 +78,7 @@ function loadLevel() {
   level = generateLevel(seed, UNI.look, TWIST.level || {});
   applyRenderer(renderer, scene, camera, resolveLook(UNI.look, UNI.variant));
   world = buildWorld(level, scene, resolveLook(UNI.look, UNI.variant));
+  document.body.classList.toggle('bright', !!world.theme.outline); // snow worlds: stronger HUD shadows
   world.setExitOpen(true);
   if (TWIST.fogMul) scene.fog.density *= TWIST.fogMul;
   fogBase = scene.fog.density;

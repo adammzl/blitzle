@@ -28,8 +28,8 @@ export const THEME_DEFS = {
     exitColor: 0x2a3038, exitOpen: 0x2cff90, sky: ['#05070f', '#101c34', '#2a3a5c'],
   },
   frozen: {
-    label: 'WHITE STATION', wallH: 5.2, ceiling: null, bg: 0xcfe0ee, fog: [0xcfe0ee, 0.020], exposure: 1.1,
-    ambient: [0xe4eefa, 1.9], hemi: [0xeaf4ff, 0x90a0b4, 0.9], moon: [0xfff4e0, 1.3, [-8, 14, 6]],
+    label: 'WHITE STATION', wallH: 5.2, ceiling: null, bg: 0xcfe0ee, fog: [0xcfe0ee, 0.020], exposure: 0.9,
+    ambient: [0xe4eefa, 1.5], hemi: [0xeaf4ff, 0x90a0b4, 0.8], moon: [0xfff4e0, 1.3, [-8, 14, 6]],
     lamp: 'street', lampColor: 0xdcefff, lampPower: 20, dust: { color: 0xffffff, size: 0.08, opacity: 0.85 },
     exitColor: 0x2a3440, exitOpen: 0x2cff90, sky: ['#8fb8d8', '#c8e0f0', '#f2f8fc'], outline: 0x1b2634,
   },
