@@ -80,3 +80,86 @@ export function buildBear(extras = []) {
   }
   return { root, body, head, torso, headG, legs, arm: fr, armL: fl, flash, muzzle, animate };
 }
+
+export const SCORPION_EXTRAS = ['scarf', 'patch', 'badge', 'antenna'];
+
+// The mutated sand scorpion (rusher of the desert look): flat armoured carapace, eight legs, two pincers (arm = right and swollen, armL = left),
+// a curled stinger tail and an eye-cluster head. Front is +Z. `raise` uncurls the tail and lifts the front, `swing` snaps the pincers and lashes the tail.
+export function buildScorpion(extras = []) {
+  const root = new THREE.Group(), body = [], head = [];
+  const shell = std(0xd8c49a), plate = std(0xf2ead8), dark = std(0x4a3a28), vein = std(0x8a6a3a), bone = std(0xf4eede);
+  const eyeM = glow(0xffe060, 1.2), venom = glow(0x7aff4a, 1.3), sting = glow(0x7aff4a, 0.8);
+  const put = (geo, mat, x, y, z, parent, list, hull = 0, rot = null, scale = null) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); if (scale) m.scale.set(...scale); parent.add(m);
+    if (hull) { const o = new THREE.Mesh(geo, outlineMat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale).multiplyScalar(hull); parent.add(o); }
+    if (list) list.push(m); return m;
+  };
+
+  const torso = new THREE.Group(); torso.position.set(0, 0.5, -0.3); root.add(torso);   // pivots at the rear so the front can lift
+  put(new THREE.IcosahedronGeometry(0.5, 1), shell, 0, 0, 0.3, torso, body, 1.05, null, [1.0, 0.45, 1.15]);                 // carapace
+  for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.62 - i * 0.08, 0.07, 0.2), plate, 0, 0.2 - i * 0.015, 0.05 + i * 0.22, torso, body, 0, [0.08, 0, 0]); // back plates
+  put(new THREE.IcosahedronGeometry(0.34, 1), shell, 0, -0.02, -0.3, torso, body, 1.05, null, [1.0, 0.55, 1.05]);          // abdomen
+  for (const s of [-1, 1]) put(new THREE.ConeGeometry(0.05, 0.2, 5), bone, s * 0.3, 0.2, 0.25, torso, body, 0, [0, 0, -s * 0.5]); // shoulder spikes
+
+  // head with eye cluster and mandibles (the weak point)
+  const headG = new THREE.Group(); headG.position.set(0, 0.02, 0.88); torso.add(headG);
+  put(new THREE.IcosahedronGeometry(0.3, 1), shell, 0, 0, 0, headG, head, 1.06, null, [1.1, 0.8, 1.0]);
+  for (let i = 0; i < 6; i++) put(new THREE.SphereGeometry(0.04 + (i % 2) * 0.012, 8, 6), eyeM, ((i % 3) - 1) * 0.1, 0.13 + (i > 2 ? 0.05 : 0), 0.2 - (i > 2 ? 0.05 : 0), headG, head);
+  for (const s of [-1, 1]) put(new THREE.ConeGeometry(0.045, 0.22, 5), bone, s * 0.1, -0.1, 0.3, headG, head, 0, [Math.PI / 2 + 0.2, 0, s * 0.3]);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.05, 0.4); headG.add(muzzle);
+  const flash = new THREE.Object3D(); flash.visible = false; muzzle.add(flash);
+
+  // pincers: hinge at the front shoulders; the right one is swollen
+  const mkPincer = (x, swollen) => {
+    const g = new THREE.Group(); g.position.set(x, 0.0, 0.55); torso.add(g);
+    const k = swollen ? 1.45 : 1.05;
+    put(new THREE.CylinderGeometry(0.06 * k, 0.07 * k, 0.5, 6), shell, 0, 0, 0.25, g, body, 1.06, [Math.PI / 2, 0, 0]);
+    put(new THREE.IcosahedronGeometry(0.15 * k, 0), swollen ? vein : shell, 0, 0, 0.55, g, body, 1.06, null, [0.9, 0.7, 1.2]);
+    for (const s of [-1, 1]) put(new THREE.ConeGeometry(0.05 * k, 0.28 * k, 5), bone, s * 0.07 * k, 0, 0.66 * (swollen ? 1.05 : 1), g, body, 0, [Math.PI / 2, 0, s * 0.15]);
+    return g;
+  };
+  const armL = mkPincer(-0.36, false), arm = mkPincer(0.36, true);
+
+  // tail: six curled segments ending in a glowing stinger; segment curl is animated
+  const tailRoot = new THREE.Group(); tailRoot.position.set(0, 0.05, -0.5); torso.add(tailRoot);
+  const segs = []; let parent = tailRoot;
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group(); g.position.set(0, i ? 0.27 : 0.12, 0); g.rotation.x = 0.42; parent.add(g); segs.push(g);
+    put(new THREE.IcosahedronGeometry(0.15 - i * 0.012, 0), i % 2 ? plate : shell, 0, 0.12, 0, g, body, 1.06, null, [1, 1.3, 1]);
+    parent = g;
+  }
+  put(new THREE.ConeGeometry(0.06, 0.26, 6), sting, 0, 0.38, 0, parent, body, 0);
+  put(new THREE.SphereGeometry(0.05, 8, 6), venom, 0, 0.24, 0, parent, body);
+
+  // eight legs in four pairs (left = even index, right = odd), jointed outwards then down
+  const legs = [], base = [];
+  const ex = new Set(extras || []);
+  for (let p = 0; p < 4; p++) for (const s of [-1, 1]) {
+    const g = new THREE.Group(); g.position.set(s * 0.3, 0.0, 0.5 - p * 0.3); torso.add(g);
+    put(new THREE.CylinderGeometry(0.035, 0.028, 0.45, 5), dark, s * 0.13, -0.1, 0, g, body, 1.1, [0, 0, s * 1.15]);
+    put(new THREE.CylinderGeometry(0.028, 0.018, 0.45, 5), dark, s * 0.27, -0.26, 0, g, body, 1.1, [0, 0, -s * 0.2]);
+    g.rotation.y = s * (0.15 + p * 0.05) * (p < 2 ? -1 : 1);
+    legs.push(g); base.push(g.rotation.y);
+  }
+  if (ex.has('scarf')) put(new THREE.TorusGeometry(0.26, 0.05, 6, 14), std(0xc0442c), 0, 0, -0.2, headG, body, 0, [0, 0, 0], [1.1, 0.8, 1.2]);
+  if (ex.has('badge')) put(new THREE.BoxGeometry(0.07, 0.07, 0.02), glow(0xff8a30, 0.9), 0.22, 0.12, 0.1, headG, head);
+  if (ex.has('patch')) for (let i = 0; i < 3; i++) put(new THREE.BoxGeometry(0.2, 0.05, 0.2), plate, 0.38, 0.1 - i * 0.04, 0.0 + i * 0.2, torso, body, 0, [0, 0.2 * i, 0.5]);
+  if (ex.has('antenna')) { put(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 5), dark, -0.2, 0.42, 0.05, torso, body); put(new THREE.SphereGeometry(0.03, 6, 6), glow(0xff3020, 1.2), -0.2, 0.62, 0.05, torso, body); }
+
+  function animate(e, dt, ms) {
+    const f = (v) => (Number.isFinite(v) ? v : 0);
+    const raise = Math.min(1, Math.max(0, f(e.raise))), swing = Math.min(1, Math.max(0, f(e.swing)));
+    for (let i = 0; i < 8; i++) { // alternating tripod-style groups
+      const ph = f(e.walkPhase) * 1.3 + ((i % 2) ^ (Math.floor(i / 2) % 2)) * Math.PI;
+      legs[i].rotation.x = e.moving ? Math.sin(ph) * 0.35 : 0; legs[i].rotation.y = base[i] + (e.moving ? Math.cos(ph) * 0.18 : 0);
+    }
+    torso.rotation.x = f(-raise * 0.3 - f(e.kick) * 0.05 + (e.aware && e.moving ? 0.04 : 0));
+    arm.rotation.x = f(-raise * 0.7 + swing * 0.5); armL.rotation.x = f(-raise * 0.7 + swing * 0.5);
+    arm.rotation.y = f(-0.2 + swing * 0.45); armL.rotation.y = f(0.2 - swing * 0.45);
+    for (let i = 0; i < segs.length; i++) segs[i].rotation.x = f(0.42 - raise * 0.28 + swing * (i < 3 ? 0.5 : 0.6) + (e.aware ? Math.sin(ms * 0.004 + i) * 0.03 : 0));
+    headG.rotation.y = f(e.aware ? 0 : Math.sin(ms * 0.0012 + (e.phase || 0)) * 0.3);
+    torso.position.y = 0.5 + (e.moving ? Math.abs(Math.sin(f(e.walkPhase))) * 0.03 : Math.sin(f(e.bob)) * 0.01);
+    flash.visible = false;
+  }
+  return { root, body, head, torso, headG, legs, arm, armL, flash, muzzle, animate };
+}

@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildHuman, outlineMat } from './characters.js';
 import { getModel } from './hostile-models.js';
-import { buildBear } from './creatures.js';
+import { buildBear, buildScorpion } from './creatures.js';
 
-const CREATURE_BUILDERS = { bear: buildBear };
+const CREATURE_BUILDERS = { bear: buildBear, scorpion: buildScorpion };
 import { ENEMY_TYPES } from './enemy-types.js';
 
 export { ENEMY_TYPES };
