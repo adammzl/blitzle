@@ -1,0 +1,74 @@
+// Creature bodies for the hostile rig (three.js primitives only, no canvas: unit-testable in node).
+// A creature exposes the same members enemies.js expects from buildHuman, plus animate(e, dt, ms) that replaces the human limb block.
+// Model front is +Z, like the humans. Hit lists: every visible part that should be shootable is in `body` or `head`.
+import * as THREE from 'three';
+
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, flatShading: true, ...o });
+const glow = (color, k = 0.9) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.4 });
+const outlineMat = new THREE.MeshBasicMaterial({ color: 0xf2eee0, side: THREE.BackSide, fog: false });
+
+const REAR = 0.9; // max rear-up angle (radians) of the front half; keeps the head <= 2.6 m
+
+// The mutated white bear (rusher). Quadruped: four leg pivots, front legs double as forepaws (arm = right, armL = left).
+export function buildBear() {
+  const root = new THREE.Group(), body = [], head = [];
+  const fur = std(0xe8eef2), plate = std(0x8c8f93), vein = std(0x6a7a8a), bone = std(0xd8d2c0), dark = std(0x2a2e34);
+  const eyeM = glow(0x9ad8ff, 1.4), jawGlow = glow(0x9ad8ff, 0.7);
+  const put = (geo, mat, x, y, z, parent, list, hull = 0, rot = null, scale = null) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); if (scale) m.scale.set(...scale); parent.add(m);
+    if (hull) { const o = new THREE.Mesh(geo, outlineMat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale).multiplyScalar(hull); parent.add(o); }
+    if (list) list.push(m); return m;
+  };
+
+  // torso pivots at the hips so the front half can rear up
+  const torso = new THREE.Group(); torso.position.set(0, 0.82, -0.5); root.add(torso);
+  put(new THREE.IcosahedronGeometry(0.5, 1), fur, 0, 0.05, 0.5, torso, body, 1.05, null, [0.9, 0.78, 1.3]);       // barrel
+  put(new THREE.IcosahedronGeometry(0.36, 1), fur, 0, 0.2, 0.85, torso, body, 1.05, null, [1.0, 0.85, 0.9]);      // shoulder hump
+  for (let i = 0; i < 3; i++) put(new THREE.BoxGeometry(0.3 - i * 0.04, 0.05, 0.22), plate, (i - 1) * 0.12, 0.44 - Math.abs(i - 1) * 0.04, 0.45 + i * 0.28, torso, body, 0, [0.1, i * 0.3, (i - 1) * 0.25]); // fur plates
+  for (let i = 0; i < 6; i++) put(new THREE.ConeGeometry(0.05, 0.16 + (i % 2) * 0.06, 5), bone, ((i % 2) - 0.5) * 0.12, 0.42 + (i === 2 || i === 3 ? 0.02 : 0), 0.05 + i * 0.2, torso, body); // spine spurs
+  put(new THREE.IcosahedronGeometry(0.2, 0), fur, 0, 0.0, -0.18, torso, body, 0, null, [1, 1, 0.9]);               // rump/tail stub
+
+  // head: oversized skull, snout, hinged-looking jaw with teeth, glowing eyes
+  const headG = new THREE.Group(); headG.position.set(0, 0.22, 1.5); torso.add(headG);
+  put(new THREE.IcosahedronGeometry(0.3, 1), fur, 0, 0, 0, headG, head, 1.06, null, [1.0, 0.92, 1.05]);
+  put(new THREE.BoxGeometry(0.28, 0.2, 0.34), fur, 0, -0.07, 0.3, headG, head, 1.06);
+  put(new THREE.BoxGeometry(0.3, 0.1, 0.36), vein, 0, -0.2, 0.26, headG, head);                                  // jaw
+  for (const s of [-1, 1]) {
+    put(new THREE.ConeGeometry(0.03, 0.12, 5), bone, s * 0.1, -0.13, 0.42, headG, head, 0, [Math.PI, 0, 0]);       // lower tusks
+    put(new THREE.SphereGeometry(0.045, 8, 6), eyeM, s * 0.13, 0.09, 0.24, headG, head);
+    put(new THREE.ConeGeometry(0.055, 0.12, 5), fur, s * 0.17, 0.27, -0.04, headG, head);                          // ears
+  }
+  put(new THREE.BoxGeometry(0.24, 0.025, 0.2), jawGlow, 0, -0.145, 0.28, headG, head);                           // glowing mouth seam
+  put(new THREE.SphereGeometry(0.035, 8, 6), dark, 0, -0.02, 0.5, headG, head);                                  // nose
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.05, 0.5); headG.add(muzzle);
+  const flash = new THREE.Object3D(); flash.visible = false; muzzle.add(flash);
+
+  // legs: [front-left, front-right, back-left, back-right]; fronts hang from the torso so they rise with it
+  const mkLeg = (parent, x, y, z, swollen = false) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+    const k = swollen ? 1.35 : 1;
+    put(new THREE.CylinderGeometry(0.13 * k, 0.1 * k, 0.72, 7), fur, 0, -0.36, 0, g, body, 1.06);
+    put(new THREE.BoxGeometry(0.22 * k, 0.1, 0.32 * k), swollen ? vein : fur, 0, -0.76, 0.05, g, body);
+    for (let c = -1; c <= 1; c++) put(new THREE.ConeGeometry(0.02, 0.1, 4), bone, c * 0.06 * k, -0.78, 0.22 * k, g, body, 0, [HALFPI, 0, 0]);
+    if (swollen) put(new THREE.IcosahedronGeometry(0.17, 0), vein, 0.12, -0.18, 0.05, g, body);
+    return g;
+  };
+  const HALFPI = Math.PI / 2;
+  const fl = mkLeg(torso, -0.34, 0, 1.0, true), fr = mkLeg(torso, 0.34, 0, 1.0);
+  const bl = mkLeg(root, -0.32, 0.82, -0.5), br = mkLeg(root, 0.32, 0.82, -0.5);
+  const legs = [fl, fr, bl, br];
+
+  // animation (replaces the human limb block in updateEnemy): diagonal gait, rear-up on `raise`, forepaw slam on `swing`
+  function animate(e, dt, ms) {
+    const a = e.moving ? Math.sin(e.walkPhase) * 0.6 : 0, raise = Math.min(1, Math.max(0, e.raise || 0)), swing = Math.min(1, Math.max(0, e.swing || 0));
+    const f = (v) => (Number.isFinite(v) ? v : 0);
+    fl.rotation.x = f(a * (1 - raise) - raise * 1.5 + swing * 1.9); fr.rotation.x = f(-a * (1 - raise) - raise * 1.5 + swing * 1.9);
+    bl.rotation.x = f(-a); br.rotation.x = f(a);
+    torso.rotation.x = f((e.aware && e.moving ? 0.06 : 0) - raise * REAR - f(e.kick) * 0.05);
+    headG.rotation.x = f(raise * REAR * 0.8 + (e.aware ? -0.05 : 0));
+    headG.rotation.y = f(e.aware ? 0 : Math.sin(ms * 0.0012 + (e.phase || 0)) * 0.3);
+    torso.position.y = 0.82 + (e.moving ? Math.abs(Math.sin(e.walkPhase)) * 0.03 : Math.sin(f(e.bob)) * 0.01);
+    flash.visible = false;
+  }
+  return { root, body, head, torso, headG, legs, arm: fr, armL: fl, flash, muzzle, animate };
+}

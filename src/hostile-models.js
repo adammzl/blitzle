@@ -45,3 +45,26 @@ export function checkModel(m, role) { // eslint-disable-line no-unused-vars
   if (!m.hasBody) bad.push('no body hit mesh');
   return bad;
 }
+
+// Creature bodies (pure data). Width = lateral (x) footprint; length (z) is allowed to be longer for quadrupeds.
+export const CREATURES = {
+  bear: { role: 'rusher', sizeClass: 'large', maxHeight: 2.6, maxWidth: 1.6, maxLength: 2.4, headMin: 0.5 },
+};
+
+// human kit or creature for a look+role+model id; unknown input falls back to the human default kit (never throws)
+export function getModel(look, role, modelId) {
+  const c = modelId && Object.hasOwn(CREATURES, modelId) ? CREATURES[modelId] : null;
+  if (c && c.role === role) return { kind: 'creature', id: modelId };
+  return { kind: 'human', kit: getKit(look, role, modelId) };
+}
+
+export function checkCreature(m, id) {
+  const c = CREATURES[id], bad = [];
+  if (!c) return [`unknown creature ${id}`];
+  if (m.height < MODEL_LIMITS.height[0] || m.height > c.maxHeight) bad.push(`height ${m.height.toFixed(2)} outside ${MODEL_LIMITS.height[0]}-${c.maxHeight}`);
+  if (m.width > c.maxWidth) bad.push(`width ${m.width.toFixed(2)} over ${c.maxWidth}`);
+  if (m.headSize < c.headMin) bad.push(`head zone ${m.headSize.toFixed(2)} under ${c.headMin}`);
+  if (!m.hasHead) bad.push('no head hit mesh');
+  if (!m.hasBody) bad.push('no body hit mesh');
+  return bad;
+}

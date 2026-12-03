@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { buildBear } from '../src/creatures.js';
+import { CREATURES, getModel, checkCreature } from '../src/hostile-models.js';
+
+const box = (o) => new THREE.Box3().setFromObject(o);
+const unionOf = (ms) => ms.reduce((b, m) => b.union(box(m)), new THREE.Box3());
+const size = (b) => b.getSize(new THREE.Vector3());
+const freshState = (o = {}) => ({ moving: false, walkPhase: 0, aware: true, raise: 0, swing: 0, kick: 0, flinch: 0, bob: 0, phase: 0, ...o });
+
+describe('bear model', () => {
+  const B = buildBear(); B.root.updateMatrixWorld(true);
+  it('is low and within the size limits', () => {
+    const s = size(box(B.root));
+    expect(s.y).toBeGreaterThanOrEqual(1.0); expect(s.y).toBeLessThanOrEqual(2.6); expect(s.x).toBeLessThanOrEqual(1.6); expect(s.z).toBeLessThanOrEqual(2.4); // width limits the lateral footprint; a quadruped is longer than wide
+    expect(s.y).toBeLessThanOrEqual(1.891 * 0.75); // quadruped-low versus a standing grunt
+  });
+  it('has hit meshes inside the root and a big head zone', () => {
+    expect(B.head.length).toBeGreaterThan(0); expect(B.body.length).toBeGreaterThan(0);
+    for (const m of [...B.head, ...B.body]) { let p = m, ok = false; while (p) { if (p === B.root) ok = true; p = p.parent; } expect(ok).toBe(true); }
+    const hs = size(unionOf(B.head)); expect(Math.max(hs.x, hs.y, hs.z)).toBeGreaterThanOrEqual(0.5);
+  });
+  it('has four legs and the rig members', () => {
+    expect(B.legs).toHaveLength(4);
+    for (const k of ['torso', 'headG', 'arm', 'armL', 'flash', 'muzzle']) expect(B[k], k).toBeTruthy();
+    expect(typeof B.animate).toBe('function');
+  });
+  it('animates every state without NaN and stays within 2.6 m, head reachable', () => {
+    for (const moving of [false, true]) for (const raise of [0, 0.5, 1]) for (const swing of [0, 1]) for (const kick of [0, 1]) for (const flinch of [0, 1]) {
+      const b = buildBear(), e = freshState({ moving, raise, swing, kick, flinch, walkPhase: 1.3 });
+      b.animate(e, 0.016, 1000); b.root.updateMatrixWorld(true);
+      for (const o of [...b.legs, b.arm, b.armL, b.torso, b.headG]) for (const v of [o.rotation.x, o.rotation.y, o.rotation.z]) expect(Number.isFinite(v)).toBe(true);
+      expect(size(box(b.root)).y).toBeLessThanOrEqual(2.6);
+      const hb = unionOf(b.head); expect(hb.max.y).toBeLessThanOrEqual(2.6); expect(hb.min.y).toBeGreaterThan(0.2);
+    }
+  });
+  it('rearing raises the head above its resting height', () => {
+    const b = buildBear(); b.root.updateMatrixWorld(true); const rest = unionOf(b.head).max.y;
+    b.animate(freshState({ raise: 1 }), 0.016, 0); b.root.updateMatrixWorld(true);
+    expect(unionOf(b.head).max.y).toBeGreaterThan(rest + 0.2);
+  });
+});
+
+describe('creature registry', () => {
+  it('declares the bear as a large rusher', () => { expect(CREATURES.bear.role).toBe('rusher'); expect(CREATURES.bear.headMin).toBeGreaterThanOrEqual(0.5); });
+  it('getModel returns a creature only for a matching role', () => {
+    expect(getModel('frozen', 'rusher', 'bear')).toEqual({ kind: 'creature', id: 'bear' });
+    expect(getModel('frozen', 'grunt', 'bear').kind).toBe('human');
+  });
+  it('getModel never throws on unknown input', () => { expect(getModel('nope', 'sniper', 'x').kind).toBe('human'); expect(getModel('bunker', 'grunt').kind).toBe('human'); });
+  it('checkCreature flags oversize and tiny heads', () => {
+    expect(checkCreature({ height: 3, width: 1, headSize: 0.6, hasHead: true, hasBody: true }, 'bear').length).toBeGreaterThan(0);
+    expect(checkCreature({ height: 1.5, width: 1, headSize: 0.3, hasHead: true, hasBody: true }, 'bear').length).toBeGreaterThan(0);
+    expect(checkCreature({ height: 1.5, width: 1, headSize: 0.6, hasHead: true, hasBody: true }, 'bear')).toEqual([]);
+  });
+});
