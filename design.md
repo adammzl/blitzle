@@ -56,7 +56,7 @@ briefing.js, endscreen.js, universes.js, twists.js, main.js. Hosting (Part E): C
 
 ## 8. Roadmap
 A presentation pass (briefing, space intro, end screen, menu): DONE, menu and intro just reworked.
-B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 18 days): DONE (B2.2 Desert ruins and B2.3 Orbital station next) | C net adapter, local backend, leaderboard/profile screens | D Supabase SQL, edge functions, scoring module, setup README |
+B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 14 days): DONE | B2.2 Desert ruins (sand-scorpion creature, sun look, 14 days): DONE (B2.3 Orbital station next) | C net adapter, local backend, leaderboard/profile screens | D Supabase SQL, edge functions, scoring module, setup README |
 E hosting | F replay verification + ghosts.
 
 ## 9. Known issues / open questions
