@@ -31,6 +31,11 @@ export const HUMAN_KITS = {
     rusher: { default: {} },
     sniper: { default: {}, dunewatch: { vest: 0xd8c49a, gear: 0x4a3a28, head: 'widehat', shoulders: 'furcollar', back: 'cape', front: 'bandolier' } },
   },
+  orbital: { // the rusher here is the jellyfish drifter (a creature), so it has no human kits
+    grunt:  { default: {}, crew:    { vest: 0x3a4a6a, gear: 0x20283a, head: 'gasmask', shoulders: 'pauldrons', back: 'tank' } },
+    rusher: { default: {} },
+    sniper: { default: {}, airlock: { vest: 0x1c2438, gear: 0x10141f, head: 'monocle', shoulders: 'epaulets', back: 'cape', front: 'tabard' } },
+  },
   forest: {
     grunt:  { default: {}, ranger: { vest: 0x2a3a22, gear: 0x2a2418, head: 'widehat', shoulders: 'furcollar', back: 'bedroll' } },
     rusher: { default: {}, feral:  { vest: 0x3a2a14, head: 'horns', shoulders: 'pauldrons', front: 'tabard' } },
