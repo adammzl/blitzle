@@ -41,9 +41,11 @@ function segHitsBox(ax, az, bx, bz, b) {
   return true;
 }
 
+export const themeForSeed = (seed) => THEMES[Math.floor(mulberry32(seed * 31 + 7)() * THEMES.length)];
+
 function build(seed, attempt, bare, forceTheme, opts = {}) {
   const rng = mulberry32(seed + attempt * 7919);
-  const theme = forceTheme || THEMES[Math.floor(mulberry32(seed * 31 + 7)() * THEMES.length)];
+  const theme = forceTheme || themeForSeed(seed);
   const colW = [0, 0, 0].map(() => 12 + Math.floor(rng() * 7));
   const rowD = [0, 0, 0].map(() => 12 + Math.floor(rng() * 7));
   const xOff = [0], zTop = [0];
