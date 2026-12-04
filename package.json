@@ -5,7 +5,8 @@
  "scripts": {
   "dev": "vite",
   "build": "vite build",
-  "test": "vitest run"
+  "test": "vitest run",
+  "sync:shared": "node tools/sync-shared.mjs"
  },
  "dependencies": {
   "three": "^0.170.0"
