@@ -71,4 +71,21 @@ export async function openProfile({ onClose } = {}) {
     strip.appendChild(row);
   }
   $('profX').onclick = closeScreens;
+  drawAuth(net);
+}
+
+// sign-in box: only when a shared backend is configured (the local-only build never shows it)
+function drawAuth(net) {
+  const box = $('profAuth'); if (!net.configured) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const signed = net.isSignedIn(), msg = $('profAuthMsg'); msg.textContent = '';
+  $('profWho').textContent = signed ? 'SIGNED IN - YOUR RUNS ARE RANKED' : 'GUEST - SIGN IN TO GET RANKED';
+  for (const id of ['profEmail', 'profMagic', 'profGoogle']) $(id).classList.toggle('hidden', signed);
+  $('profOut').classList.toggle('hidden', !signed);
+  $('profMagic').onclick = async () => {
+    const email = $('profEmail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Enter a valid email'; return; }
+    msg.textContent = 'Sending...'; try { const r = await net.signInWithEmail(email); msg.textContent = r.ok ? 'Check your email for the link' : 'Could not send, try again'; } catch { msg.textContent = 'Could not reach the server'; }
+  };
+  $('profGoogle').onclick = () => { location.href = net.signInWithGoogle(location.origin + location.pathname); };
+  $('profOut').onclick = () => { net.signOut(); drawAuth(net); };
 }

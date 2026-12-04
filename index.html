@@ -111,6 +111,7 @@ body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #stat
 .lbRow .badge{font-size:9px;letter-spacing:2px;padding:2px 6px;border:1px solid #ffffff44;border-radius:5px;font-style:normal;color:#9bb}
 .lbEmpty{padding:26px;text-align:center;color:#9bb;letter-spacing:3px;font-size:12px}.lbGap{text-align:center;color:#667}
 #profName{width:100%;padding:10px 12px;margin:6px 0;background:#05080c;color:var(--ink);border:1px solid #ffffff33;border-radius:8px;font:inherit;letter-spacing:2px}
+#profAuth{margin:14px 0;padding:12px;background:#ffffff0a;border-radius:10px}#profAuth input{width:100%;padding:9px 12px;margin:6px 0;background:#05080c;color:var(--ink);border:1px solid #ffffff33;border-radius:8px;font:inherit}#profWho{font-size:12px;letter-spacing:2px;color:#9bb}.authBtns{display:flex;gap:8px}.authBtns button{padding:9px 14px;background:#ffffff14;border-radius:8px;font-size:11px;letter-spacing:2px}#profAuthMsg{min-height:16px;margin-top:6px;font-size:12px;color:var(--tl)}
 #profErr{min-height:16px;font-size:12px;color:var(--tl);letter-spacing:1px}
 #profStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.ps{padding:10px;background:#ffffff0c;border-radius:8px;text-align:center}.ps b{display:block;font-size:18px;color:var(--ink)}.ps span{font-size:10px;letter-spacing:3px;color:#9bb}
 #lb .x,#prof .x,#profSave{margin-top:14px;padding:10px 24px;background:var(--or);color:#1a0c02;border-radius:9px;letter-spacing:3px;font-weight:700;font-size:12px}
@@ -208,6 +209,7 @@ body.pre #timer,body.pre #enemies,body.pre #score,body.pre #cross,body.pre #stat
 <div id="prof" class="hidden"><div class="panel"><h2 class="hl">Profile</h2>
   <label for="profName" style="font-size:11px;letter-spacing:3px;color:#9bb">HANDLE</label>
   <input id="profName" maxlength="16" autocomplete="off" spellcheck="false"><button id="profSave">SAVE</button><div id="profErr"></div>
+  <div id="profAuth" class="hidden"><div id="profWho"></div><input id="profEmail" type="email" placeholder="you@example.com" autocomplete="email"><div class="authBtns"><button id="profMagic">EMAIL ME A LINK</button><button id="profGoogle">GOOGLE</button><button id="profOut" class="hidden">SIGN OUT</button></div><div id="profAuthMsg"></div></div>
   <div id="profStats"></div><div id="profDays"></div><button class="x" id="profX">CLOSE</button></div></div>
 <div id="flash"></div>
 <div id="loading">
