@@ -17,7 +17,7 @@ import { universeForSeed, resolveDay, ghostKeyFor } from './calendar.js';
 import { moodFor } from './universe-data.js';
 import { getNet } from './net.js';
 import { scoreParts, finalScore } from './scoring.js';
-import { isUnranked, buildRunPayload } from './net-core.js';
+import { isUnranked, buildRunPayload, nextGhostSource } from './net-core.js';
 import { openLeaderboard, openProfile, closeScreens, rankLine } from './screens.js';
 import { TWISTS, TWIST_KEYS, WEAPONS, WEAPON_KEYS } from './twists.js';
 
@@ -55,7 +55,8 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, fal
 let space = null, markers = null, spaceCut = false, menuSpace = null;
 let level, world, vm, S, stage = null, intro = null, introT = 0, vmRaise = 1, fogBase = 0, capIdx = -1, audioOn = false, inTitle = true;
 const recorder = new Recorder();
-let ghost = null, ghostKey = '', ghostData = null, ghostOn = true, lastDelta = null;
+let ghost = null, ghostKey = '', ghostData = null, ghostSource = 'mine', ghostOwner = null, lastDelta = null; // ghostSource: 'off' | 'mine' | 'top1' (today's #1, shared backend)
+const GHOST_LABEL = { off: 'off', mine: 'my best', top1: "today's #1" };
 let enemies = [], dying = [], tracers = [], streak = 0, lastKillAt = -99, shotKills = 0;
 const ray = new THREE.Raycaster();
 
@@ -65,6 +66,22 @@ function newState() {
     x: level.start.x, z: level.start.z, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0, accum: 0, last: performance.now(),
     fireCd: 0, speed: 0, stepIdx: 0, rng: mulberry32(seed ^ 0x9e3779b9), tickSec: 0, bonus: 0, headshots: 0, ads: false, adsT: 0, bloom: 0, clickBuf: 0,
   };
+}
+
+// (re)build the ghost for the current source: your own best locally, or today's #1 fetched from the shared backend
+function applyGhostSource() {
+  if (ghost) ghost.dispose();
+  ghostOwner = null; lastDelta = null;
+  ghost = ghostData ? new GhostPlayer(ghostData, scene) : null;
+  if (ghost) ghost.setEnabled(ghostSource !== 'off');
+  if (ghostSource !== 'top1') return;
+  const key = ghostKey, day = seed;
+  Promise.resolve(getNet().getGhost(day, 'top1')).then((g) => {
+    if (key !== ghostKey || ghostSource !== 'top1') return; // the level or the choice changed while fetching
+    if (!g || !g.data || !Array.isArray(g.data.s)) { toast("No shared ghost yet - racing your best", 1800); return; }
+    if (ghost) ghost.dispose();
+    ghost = new GhostPlayer(g.data, scene); ghost.setEnabled(true); ghostOwner = g.handle || null; lastDelta = null;
+  }).catch(() => { if (key === ghostKey) toast("Could not load the shared ghost - racing your best", 1800); });
 }
 
 function loadLevel() {
@@ -95,11 +112,9 @@ function loadLevel() {
   vm.group.visible = !inTitle; vmRaise = 1;
   spawnEnemies();
   // ghost: your best run of exactly this daily setup (seed + twist + weapon + theme)
-  if (ghost) ghost.dispose();
   ghostKey = ghostKeyFor(seed, twistOverride || UNI.twist, wkey, level.theme);
   ghostData = loadGhost(ghostKey);
-  ghost = ghostData ? new GhostPlayer(ghostData, scene) : null;
-  if (ghost) ghost.setEnabled(ghostOn);
+  applyGhostSource();
   recorder.reset(); lastDelta = null;
   $('osub').textContent = `${ZONES[level.theme].name}\nTODAY: ${TWIST.label}  -  ${TWIST.blurb}\nWEAPON: ${GUN.label}  -  ${GUN.perk}`;
   $('osub').style.whiteSpace = 'pre-line';
@@ -352,11 +367,12 @@ function endRun(kind) {
   if (kind === 'CLEAR') playUi('clear');
   const r = scoreOf(), final = finalScore(r, kind), flawless = kind === 'CLEAR' && S.kills === r.total;
   let ghostDelta = null, newBest = false, note = '';
+  const ghostRec = kind === 'CLEAR' ? recorder.finish({ score: final, t: S.t, kills: S.kills, hp: S.hp, weapon: GUN.key, twist: TWIST.label, theme: level.theme, seed }) : null;
   if (kind === 'CLEAR') {
     const prev = ghostData, better = !prev || final > prev.score;
     if (prev) ghostDelta = S.t - prev.t;
     if (better) {
-      const ok = saveGhost(ghostKey, recorder.finish({ score: final, t: S.t, kills: S.kills, hp: S.hp, weapon: GUN.key, twist: TWIST.label, theme: level.theme, seed }));
+      const ok = saveGhost(ghostKey, ghostRec);
       newBest = ok; if (!ok) note = 'COULD NOT SAVE GHOST (STORAGE BLOCKED)';
     } else note = `GHOST STILL FASTER: BEST ${prev.score}`;
   }
@@ -368,7 +384,7 @@ function endRun(kind) {
     onBoard: () => openLeaderboard(seed, { dev: DEV, today }),
   });
   const unranked = isUnranked({ dev: DEV, seed, today, overrides: [themeOverride, twistOverride, weaponOverride, variantOverride], search: location.search });
-  const payload = buildRunPayload(result, { day: seed, universe: UNI.n, twist: twistOverride || UNI.twist, weapon: GUN.key, look: level.theme, unranked });
+  const payload = buildRunPayload(result, { day: seed, universe: UNI.n, twist: twistOverride || UNI.twist, weapon: GUN.key, look: level.theme, unranked, shots: S.shots, hits: S.hits, ghost: ghostRec });
   getNet().submitRun(payload).then((res) => setEndRank(rankLine(res)), () => {});
   window.__result = { kind, t: S.t, hp: S.hp, kills: S.kills, total: r.total, final, flawless };
   document.body.classList.remove('urgent');
@@ -386,6 +402,7 @@ function beginPlay(fromIntro = false) {
   S.state = 'play'; if (!fromIntro) { setPre(false); if (stage) { stage.dispose(); stage = null; } } S.last = performance.now(); S.accum = 0;
   $('overlay').classList.add('hidden'); document.body.classList.remove('urgent'); $('sv').textContent = '--';
   if (!fromIntro) startMusic(moodFor(UNI)); setIntensity(0.3);
+  Promise.resolve(getNet().beginRun && getNet().beginRun(seed)).catch(() => {}); // shared backend: ask for a signed run token (no-op locally)
   toast(`${TWIST.label}  -  ${TWIST.blurb}`, 3200);
   setTimeout(() => { if (S.state === 'play') toast(`${GUN.label}: ${GUN.perk}`, 3400); }, 3500);
 }
@@ -433,7 +450,7 @@ function refreshMenu() {
   $('bWeap').firstChild.textContent = GUN.label; $('bWeapL').textContent = GUN.perk;
   $('bHost').textContent = level.enemies.length + '  /  ' + TIME_LIMIT + ' s on the clock';
   $('bBest').textContent = gh ? `${gh.score.toLocaleString()} pts  -  ${gh.t.toFixed(1)} s` : 'not set - clear it to record your ghost';
-  $('bGhost').textContent = 'Ghost: ' + (ghostOn ? 'on' : 'off'); $('bMusic').textContent = 'Music: ' + (isMuted() ? 'off' : 'on');
+  $('bGhost').textContent = 'Ghost: ' + GHOST_LABEL[ghostSource]; $('bMusic').textContent = 'Music: ' + (isMuted() ? 'off' : 'on');
   $('lzone').textContent = `${z.name}  -  ${TWIST.label}  -  ${GUN.label}`; $('lzone').classList.add('on');
 }
 setInterval(() => { if (S && S.state === 'title') $('mDrop').textContent = fmtCountdown(untilNextDrop()); }, 1000);
@@ -556,7 +573,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ' && (S.state === 'paused' || S.state === 'end' || S.state === 'menu')) { toTitle(); return; }
   if (S.state === 'end' && e.code === 'Enter') { restart(); return; }
   if (e.code.startsWith('Arrow')) e.preventDefault();
-  if (e.code === 'KeyG' && ghost) { ghostOn = !ghostOn; ghost.setEnabled(ghostOn); toast(ghostOn ? 'Ghost on' : 'Ghost off', 800); refreshMenu(); }
+  if (e.code === 'KeyG') { cycleGhost(); toast('Ghost: ' + GHOST_LABEL[ghostSource], 900); }
   if (e.code === 'KeyM') toast(toggleMute() ? 'Music off' : 'Music on', 800);
   if (e.code === 'KeyR') restart();
   if (DEV && e.code === 'KeyT') { themeOverride = THEMES[(THEMES.indexOf(themeOverride || level.theme) + 1) % THEMES.length]; restart(); }
@@ -577,7 +594,8 @@ $('bNext').addEventListener('click', () => { ui('click'); briefing.next(); });
 $('bBack').addEventListener('click', () => { ui('click'); briefing.back(); });
 $('bSkip').addEventListener('click', () => { ui('click'); briefing.finish(); });
 $('dPrev').addEventListener('click', () => changeDay(-1)); $('dNext').addEventListener('click', () => changeDay(1));
-$('bGhost').addEventListener('click', () => { ghostOn = !ghostOn; if (ghost) ghost.setEnabled(ghostOn); ui('click'); refreshMenu(); });
+function cycleGhost() { ghostSource = nextGhostSource(ghostSource, { shared: getNet().name === 'supabase' }); applyGhostSource(); refreshMenu(); }
+$('bGhost').addEventListener('click', () => { ui('click'); cycleGhost(); });
 $('bMusic').addEventListener('click', () => { toggleMute(); ui('click'); refreshMenu(); });
 for (const id of ['bHow', 'bHow2']) $(id).addEventListener('click', () => { ui('click'); $('how').classList.remove('hidden'); });
 $('bBoard').addEventListener('click', () => { ui('click'); openLeaderboard(seed, { dev: DEV, today }); });
@@ -666,8 +684,8 @@ function frame(ms) {
     if (d != null) lastDelta = d;
     const el = $('ghost');
     el.style.display = ghost.enabled && S.state === 'play' ? 'block' : 'none';
-    if (lastDelta != null) { el.textContent = `GHOST ${lastDelta <= 0 ? '' : '+'}${lastDelta.toFixed(1)}s`; el.className = lastDelta <= 0 ? 'ahead' : 'behind'; }
-    else { el.textContent = 'GHOST'; el.className = ''; }
+    if (lastDelta != null) { el.textContent = `${ghostOwner ? ghostOwner.toUpperCase() : 'GHOST'} ${lastDelta <= 0 ? '' : '+'}${lastDelta.toFixed(1)}s`; el.className = lastDelta <= 0 ? 'ahead' : 'behind'; }
+    else { el.textContent = ghostOwner ? ghostOwner.toUpperCase() : 'GHOST'; el.className = ''; }
   } else $('ghost').style.display = 'none';
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) { scene.remove(tracers[i].ln); tracers.splice(i, 1); } }
   for (const e of enemies) {

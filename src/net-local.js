@@ -1,6 +1,7 @@
 // Local net backend: your own runs only, kept in localStorage (in-memory fallback when storage is blocked or full).
 // Implements the adapter contract in net.js; Part D adds a Supabase backend with the same methods.
 import { validateHandle, defaultHandle, rankOf, profileStats, buildRows } from './net-core.js';
+import { ghostKeyFor } from './calendar.js';
 
 const KEY = 'dfps:net:v1', MAX_DAYS = 120;
 const isDay = (d) => Number.isInteger(d) && d >= 19000101 && d <= 29991231;
@@ -53,6 +54,15 @@ export function createLocalNet(storage, { today = utcToday } = {}) {
     async getProfile() {
       const b = read(), history = Object.entries(b.days).map(([d, r]) => row(Number(d), r)).sort((a, c) => c.day - a.day);
       return { handle: b.handle, stats: profileStats(history, today()), history };
+    },
+    // your own saved ghost for the day (written by the game's ghost recorder); locally "top1" is also you
+    async getGhost(day, which = 'mine') {
+      if (which !== 'mine' && which !== 'top1') return null;
+      try {
+        const b = read(), r = b.days[day]; if (!r || r.kind !== 'CLEAR' || !st) return null;
+        const raw = st.getItem('dfps:ghost:v1:' + ghostKeyFor(day, r.twist, r.weapon, r.look)); if (!raw) return null;
+        const data = JSON.parse(raw); return data && Array.isArray(data.s) ? { data, handle: b.handle, score: r.score } : null;
+      } catch { return null; }
     },
     async setHandle(name) {
       const v = validateHandle(name); if (!v.ok) return v;

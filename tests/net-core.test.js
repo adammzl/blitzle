@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateHandle, defaultHandle, rankOf, streakOf, prevDay, profileStats, sampleRivals, buildRows, isUnranked, buildRunPayload } from '../src/net-core.js';
+import { validateHandle, defaultHandle, rankOf, streakOf, prevDay, profileStats, sampleRivals, buildRows, isUnranked, buildRunPayload, nextGhostSource } from '../src/net-core.js';
 
 describe('handles', () => {
   it('accepts plain names and trims / collapses whitespace', () => {
@@ -74,8 +74,19 @@ describe('ranked-run rules', () => {
     for (const q of ['?seed=20261203', '?theme=city', '?twist=sprint', '?weapon=smg', '?variant=rain', '?day=3', '?dev']) expect(isUnranked({ ...ok, search: q }), q).toBe(true);
     expect(isUnranked({ ...ok, search: '?utm=x' })).toBe(false);
   });
-  it('buildRunPayload copies only the allowed numeric and label fields', () => {
-    const r = buildRunPayload({ kind: 'CLEAR', score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, extra: '<x>' }, { day: 20261203, universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false });
-    expect(r).toEqual({ day: 20261203, score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, kind: 'CLEAR', universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false });
+  it('buildRunPayload copies only the allowed numeric and label fields, plus the ghost', () => {
+    const ghost = { s: [0, 0, 0, 0], shots: [], kills: [] };
+    const r = buildRunPayload({ kind: 'CLEAR', score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, ammo: 11, extra: '<x>' }, { day: 20261203, universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false, shots: 8, hits: 6, ghost });
+    expect(r).toEqual({ day: 20261203, score: 1200.4, t: 40.55, kills: 9, total: 12, hp: 70, headshots: 2, kind: 'CLEAR', universe: 5, twist: 'sprint', weapon: 'pistol', look: 'frozen', unranked: false, ammo: 11, shots: 8, hits: 6, ghost });
+  });
+});
+
+describe('ghost source cycling', () => {
+  it('cycles off -> mine -> top1 -> off when a shared ghost is available', () => {
+    expect(nextGhostSource('off', { shared: true })).toBe('mine'); expect(nextGhostSource('mine', { shared: true })).toBe('top1'); expect(nextGhostSource('top1', { shared: true })).toBe('off');
+  });
+  it('skips today\'s #1 when there is no shared backend, and recovers from junk', () => {
+    expect(nextGhostSource('mine', { shared: false })).toBe('off'); expect(nextGhostSource('off', { shared: false })).toBe('mine');
+    for (const j of [undefined, null, 'x', 5]) expect(nextGhostSource(j, { shared: true })).toBe('mine');
   });
 });

@@ -66,5 +66,11 @@ export function isUnranked({ dev, seed, today, overrides = [], search = '' }) {
 }
 
 export function buildRunPayload(r, ctx) {
-  return { day: ctx.day, score: r.score, t: r.t, kills: r.kills, total: r.total, hp: r.hp, headshots: r.headshots, kind: r.kind, universe: ctx.universe, twist: ctx.twist, weapon: ctx.weapon, look: ctx.look, unranked: !!ctx.unranked };
+  return { day: ctx.day, score: r.score, t: r.t, kills: r.kills, total: r.total, hp: r.hp, headshots: r.headshots, kind: r.kind, universe: ctx.universe, twist: ctx.twist, weapon: ctx.weapon, look: ctx.look, unranked: !!ctx.unranked, ammo: r.ammo, shots: ctx.shots, hits: ctx.hits, ghost: ctx.ghost };
+}
+
+// Menu Ghost button: Off -> My best -> Today's #1 (only with a shared backend) -> Off
+export function nextGhostSource(cur, { shared = false } = {}) {
+  const order = shared ? ['off', 'mine', 'top1'] : ['off', 'mine'], i = order.indexOf(cur);
+  return i < 0 ? 'mine' : order[(i + 1) % order.length];
 }

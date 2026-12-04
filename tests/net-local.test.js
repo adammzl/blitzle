@@ -41,6 +41,20 @@ describe('local backend specifics', () => {
   });
 });
 
+describe('local ghosts', () => {
+  const ghostKey = (day, r) => `dfps:ghost:v1:${[day, r.twist, r.weapon, r.look].join(':')}`;
+  it('getGhost returns your own saved ghost for the day as mine and as the local top1; other ranks are null', async () => {
+    const s = mem(), n = createLocalNet(s, { today: () => 20261203 }), r = run(); await n.setHandle('Ghost Owner'); await n.submitRun(r);
+    s.setItem(ghostKey(20261203, r), JSON.stringify({ score: 1000, t: 40, s: [0, 0, 0, 0], shots: [], kills: [] }));
+    for (const w of ['mine', 'top1']) { const g = await n.getGhost(20261203, w); expect(g).toMatchObject({ handle: 'Ghost Owner', score: 1000 }); expect(g.data.s).toEqual([0, 0, 0, 0]); }
+    expect(await n.getGhost(20261203, 'rank:2')).toBeNull(); expect(await n.getGhost(20261202, 'mine')).toBeNull();
+  });
+  it('a missing or corrupt ghost entry gives null, never a throw', async () => {
+    const s = mem(), n = createLocalNet(s, { today: () => 20261203 }), r = run(); await n.submitRun(r);
+    expect(await n.getGhost(20261203, 'mine')).toBeNull(); s.setItem(ghostKey(20261203, r), '{bad'); expect(await n.getGhost(20261203, 'mine')).toBeNull();
+  });
+});
+
 describe('adapter registry', () => {
   it('getNet returns a working default and setNet swaps it', async () => {
     const n = getNet(); expect(n.name).toBeTruthy(); expect(typeof n.submitRun).toBe('function');

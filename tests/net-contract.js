@@ -8,7 +8,7 @@ export function runContract(name, make) {
   describe(`net contract: ${name}`, () => {
     it('has a name and the four methods', () => {
       const n = make(); expect(n.name).toBeTruthy();
-      for (const m of ['submitRun', 'getLeaderboard', 'getProfile', 'setHandle']) expect(typeof n[m]).toBe('function');
+      for (const m of ['submitRun', 'getLeaderboard', 'getProfile', 'setHandle', 'getGhost']) expect(typeof n[m]).toBe('function');
     });
     it('accepts a clear and ranks you #1 of 1', async () => {
       const n = make(), r = await n.submitRun(run());
@@ -50,6 +50,10 @@ export function runContract(name, make) {
     });
     it('the default handle is valid and stable', async () => {
       const n = make(), a = (await n.getProfile()).handle; expect(validateHandle(a).ok).toBe(true); expect((await n.getProfile()).handle).toBe(a);
+    });
+    it('getGhost returns null for unknown days, junk and ranks nobody holds', async () => {
+      const n = make();
+      for (const w of ['mine', 'top1', 'rank:2', 'rank:zz', 'nope']) expect(await n.getGhost(20300101, w), w).toBeNull();
     });
   });
 }
