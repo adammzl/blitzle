@@ -56,8 +56,8 @@ briefing.js, endscreen.js, universes.js, twists.js, main.js. Hosting (Part E): C
 
 ## 8. Roadmap
 A presentation pass (briefing, space intro, end screen, menu): DONE, menu and intro just reworked.
-B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 12 days): DONE | B2.2 Desert ruins (sand-scorpion creature, sun look, 12 days): DONE | B2.3 Orbital station (hovering jellyfish creature, dark station look, 13 days): DONE | C net adapter + local backend + leaderboard/profile screens: DONE (local only; only today's real zone ranks, dev-override and past-map runs never submit) | D Supabase SQL, edge functions, scoring module, setup README |
-E hosting | F replay verification + ghosts.
+B1 universe data + 90-day calendar + human kits + look variants: DONE | B2.1 Frozen outpost (white-bear creature, snow look, 12 days): DONE | B2.2 Desert ruins (sand-scorpion creature, sun look, 12 days): DONE | B2.3 Orbital station (hovering jellyfish creature, dark station look, 13 days): DONE | C net adapter + local backend + leaderboard/profile screens: DONE (local only; only today's real zone ranks, dev-override and past-map runs never submit) | D Supabase backend + shared ghosts: DONE in code (SQL, start-run/submit-run, shared scoring, plausibility checks, Supabase adapter, Ghost button Off/My best/Today's #1, README); NOT yet run against a real Supabase project |
+E hosting | F replay verification (server re-simulates runs; shared ghosts already done in D).
 
 ## 9. Known issues / open questions
 - Sniper coat flaps look boxy; planet ring is a flat grey band; enemy/universe names are placeholders.
