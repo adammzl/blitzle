@@ -6,7 +6,15 @@
 //   setHandle(name) -> Promise<{ok, value?, error?}>
 // tests/net-contract.js is the executable version of this contract.
 import { createLocalNet } from './net-local.js';
+import { createSupabaseNet } from './net-supabase.js';
 
 let active = null;
-export const getNet = () => active || (active = createLocalNet());
+// Supabase only when public/config.js has a URL and anon key; otherwise (and for guests / failures) everything stays local.
+export function getNet() {
+  if (active) return active;
+  const local = createLocalNet(), cfg = typeof window !== 'undefined' && window.DFPS_CONFIG;
+  active = cfg && cfg.url && cfg.anonKey ? createSupabaseNet({ url: cfg.url, anonKey: cfg.anonKey, local }) : local;
+  if (active.adoptHash && typeof location !== 'undefined' && location.hash) { try { if (active.adoptHash(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
+  return active;
+}
 export const setNet = (n) => { active = n || null; };
