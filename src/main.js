@@ -16,6 +16,7 @@ import { createBriefing } from './briefing.js';
 import { universeForSeed, resolveDay, ghostKeyFor } from './calendar.js';
 import { moodFor } from './universe-data.js';
 import { getNet } from './net.js';
+import { scoreParts, finalScore } from './scoring.js';
 import { isUnranked, buildRunPayload } from './net-core.js';
 import { openLeaderboard, openProfile, closeScreens, rankLine } from './screens.js';
 import { TWISTS, TWIST_KEYS, WEAPONS, WEAPON_KEYS } from './twists.js';
@@ -341,10 +342,7 @@ function step() {
 }
 
 function scoreOf() {
-  const t0 = TIME_LIMIT * 0.2, timeP = clamp(100 - (S.t - t0) * (100 / (TIME_LIMIT - t0)), 0, 100), hpP = clamp(S.hp, 0, 100);
-  const acc = S.shots ? S.hits / S.shots : 0, ammoP = clamp((S.ammo / GUN.ammo) * 100, 0, 100);
-  const total = level.enemies.length;
-  return { timeP, hpP, acc, ammoP, base: timeP * TWIST.weights.time + hpP * TWIST.weights.hp + acc * 100 * TWIST.weights.acc + ammoP * TWIST.weights.ammo, mult: total > 0 ? 0.4 + 0.6 * (S.kills / total) : 1, total };
+  return scoreParts({ t: S.t, hp: S.hp, shots: S.shots, hits: S.hits, ammo: S.ammo, ammoMax: GUN.ammo, kills: S.kills, total: level.enemies.length, weights: TWIST.weights, timeLimit: TIME_LIMIT });
 }
 
 function endRun(kind) {
@@ -352,7 +350,7 @@ function endRun(kind) {
   S.state = 'end'; document.exitPointerLock?.(); S.keys.Fire = false;
   setIntensity(0.1);
   if (kind === 'CLEAR') playUi('clear');
-  const r = scoreOf(), final = Math.round(r.base * r.mult * (kind === 'CLEAR' ? 1 : 0.3) * 100), flawless = kind === 'CLEAR' && S.kills === r.total;
+  const r = scoreOf(), final = finalScore(r, kind), flawless = kind === 'CLEAR' && S.kills === r.total;
   let ghostDelta = null, newBest = false, note = '';
   if (kind === 'CLEAR') {
     const prev = ghostData, better = !prev || final > prev.score;
